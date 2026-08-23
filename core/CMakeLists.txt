@@ -38,6 +38,9 @@ target_include_directories(retroforge_core PUBLIC
 
 target_compile_features(retroforge_core PUBLIC cxx_std_20)
 
+find_package(Threads REQUIRED)
+
 target_link_libraries(retroforge_core PRIVATE
     libzip::zip
+    Threads::Threads
 )
