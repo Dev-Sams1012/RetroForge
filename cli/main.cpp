@@ -1,8 +1,13 @@
+#include "retroforge/batch/BatchConversionManager.hpp"
 #include "retroforge/bootstrap/CompressionEngineFactory.hpp"
 #include "retroforge/bootstrap/IdentificationEngineFactory.hpp"
+#include "retroforge/concurrency/monitors/LinuxProcStatCpuMonitor.hpp"
 #include "retroforge/models/ConversionJob.hpp"
+
 #include <iostream>
+#include <memory>
 #include <string>
+#include <thread>
 #include <vector>
 
 using namespace retroforge;
@@ -42,10 +47,21 @@ int main() {
     auto identificador = bootstrap::IdentificationEngineFactory::criar();
     auto roteador = bootstrap::CompressionEngineFactory::criar();
 
+    auto monitor_cpu = std::make_shared<concurrency::monitors::LinuxProcStatCpuMonitor>();
+
+    auto num_threads = std::thread::hardware_concurrency();
+
+    double limiar_throttle_percentual = 95.0;
+
+    batch::BatchConversionManager gerenciador(roteador, num_threads, monitor_cpu,
+                                              limiar_throttle_percentual);
+
     std::vector<std::string> arquivos_para_testar = {};
 
     std::cout << "============================================\n";
     std::cout << " PROTÓTIPO FUNCIONAL - MAIN RETROFORGE \n";
+    std::cout << " (Thread Pool: " << num_threads
+              << " workers, Auto-Throttle: " << limiar_throttle_percentual << ")\n";
     std::cout << "============================================\n\n";
 
     for (const auto &caminho : arquivos_para_testar) {
@@ -60,22 +76,14 @@ int main() {
         }
 
         auto job = std::make_shared<models::ConversionJob>(caminho, console);
-        auto resultado = roteador.rotear(job);
+        gerenciador.adicionar_job(job);
 
-        std::cout << "  -> Status do Roteador: ";
-        switch (resultado) {
-        case compression::ResultadoRoteamento::ConversaoIniciada:
-            std::cout << "Conversao iniciada/concluida com sucesso.\n";
-            break;
-        case compression::ResultadoRoteamento::BloqueadoPorSeguranca:
-            std::cout << "BLOQUEADO por seguranca (Trava do Smart Context ativada).\n";
-            break;
-        case compression::ResultadoRoteamento::ConsoleNaoSuportado:
-            std::cout << "Falha na compressao ou sem rota registrada.\n";
-            break;
-        }
-        std::cout << "\n";
+        std::cout << "  -> Job enfileirado para conversao em paralelo.\n\n";
     }
+
+    std::cout << "Aguardando conclusao de todos os jobs enfileirados...\n";
+    gerenciador.aguardar_conclusao();
+    std::cout << "Todos os jobs foram processados.\n";
 
     return 0;
 }
