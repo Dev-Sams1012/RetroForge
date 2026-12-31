@@ -39,8 +39,16 @@ ExternalProcessHandle::ExternalProcessHandle(const std::vector<std::string> &arg
     posix_spawn_file_actions_adddup2(&acoes, canal[1], STDOUT_FILENO);
     posix_spawn_file_actions_adddup2(&acoes, canal[1], STDERR_FILENO);
 
-    int erro = posix_spawnp(&pid_, argv[0], &acoes, nullptr, argv.data(), environ);
+    // Grupo proprio: o Ctrl+C do terminal chega so' ao RetroForge, que cancela
+    // os filhos e remove as saidas parciais.
+    posix_spawnattr_t atributos;
+    posix_spawnattr_init(&atributos);
+    posix_spawnattr_setflags(&atributos, POSIX_SPAWN_SETPGROUP);
+    posix_spawnattr_setpgroup(&atributos, 0);
 
+    int erro = posix_spawnp(&pid_, argv[0], &acoes, &atributos, argv.data(), environ);
+
+    posix_spawnattr_destroy(&atributos);
     posix_spawn_file_actions_destroy(&acoes);
     close(canal[1]);
 
