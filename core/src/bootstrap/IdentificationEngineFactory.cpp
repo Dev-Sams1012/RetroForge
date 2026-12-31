@@ -30,13 +30,15 @@ identification::ConsoleIdentifier IdentificationEngineFactory::criar() {
         std::make_unique<identification::detectors::CueSheetResolver>());
 
     motor.register_detector(std::make_unique<identification::detectors::GameCubeDetector>());
-    motor.register_detector(std::make_unique<identification::detectors::GenesisDetector>());
     motor.register_detector(std::make_unique<identification::detectors::PbpDetector>());
     motor.register_detector(std::make_unique<identification::detectors::Ps1Detector>());
     motor.register_detector(std::make_unique<identification::detectors::Ps2Detector>());
     motor.register_detector(std::make_unique<identification::detectors::PspDetector>());
-    motor.register_detector(std::make_unique<identification::detectors::SegaCdDetector>());
+    // Saturn e Sega CD antes de Genesis: discos .iso de Sega CD tambem trazem
+    // "SEGA MEGA DRIVE" no offset 0x100 do cabecalho.
     motor.register_detector(std::make_unique<identification::detectors::SegaSaturnDetector>());
+    motor.register_detector(std::make_unique<identification::detectors::SegaCdDetector>());
+    motor.register_detector(std::make_unique<identification::detectors::GenesisDetector>());
 
     return motor;
 }
