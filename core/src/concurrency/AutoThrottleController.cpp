@@ -1,5 +1,7 @@
 #include "retroforge/concurrency/AutoThrottleController.hpp"
 
+#include <chrono>
+
 namespace retroforge::concurrency {
 using namespace std::chrono_literals;
 

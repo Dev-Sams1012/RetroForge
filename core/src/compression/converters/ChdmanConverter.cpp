@@ -1,40 +1,28 @@
 #include "retroforge/compression/converters/ChdmanConverter.hpp"
 
-#include "retroforge/process/ExternalProcessHandle.hpp"
+#include "retroforge/process/LocalizadorDeExecutavel.hpp"
 
-#include <exception>
-#include <filesystem>
-#include <iostream>
+#include <algorithm>
+#include <cctype>
 
 namespace retroforge::compression::converters {
 
-namespace fs = std::filesystem;
+bool ChdmanConverter::disponivel() const {
+    return process::localizar_executavel("chdman").has_value();
+}
 
-bool ChdmanConverter::comprimir(const std::shared_ptr<models::ConversionJob> &job) {
-    fs::path origem(job->caminho_origem());
-    fs::path destino = origem;
-    destino.replace_extension(".chd");
+std::vector<std::string> ChdmanConverter::montar_comando(const models::ConversionJob &job,
+                                                         const std::filesystem::path &saida) const {
+    const std::filesystem::path origem(job.caminho_origem());
+    std::string extensao = origem.extension().string();
+    std::transform(extensao.begin(), extensao.end(), extensao.begin(),
+                   [](unsigned char c) { return std::tolower(c); });
 
-    std::string comando =
-        "chdman createcd -i \"" + origem.string() + "\" -o \"" + destino.string() + "\"";
+    // Imagem .iso de PS2 e' um DVD; o restante e' CD.
+    const char *modo =
+        extensao == ".iso" && job.console_alvo() == models::Console::PS2 ? "createdvd" : "createcd";
 
-    try {
-        process::ExternalProcessHandle processo(comando);
-
-        std::string linha;
-        while (processo.read_line(linha)) {
-            if (job->is_cancelado()) {
-                return false;
-            }
-        }
-
-        job->set_progresso(100);
-        return true;
-
-    } catch (const std::exception &erro) {
-        std::cerr << "Falha ao converter via chdman: " << erro.what() << "\n";
-        return false;
-    }
+    return {"chdman", modo, "-i", origem.string(), "-o", saida.string()};
 }
 
 } // namespace retroforge::compression::converters

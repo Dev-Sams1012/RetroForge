@@ -2,6 +2,9 @@
 
 namespace retroforge::concurrency {
 ThreadPool::ThreadPool(size_t numero_de_threads) {
+    if (numero_de_threads == 0) {
+        numero_de_threads = 1;
+    }
     trabalhadores_.reserve(numero_de_threads);
     for (size_t i = 0; i < numero_de_threads; ++i) {
         trabalhadores_.emplace_back(&ThreadPool::loop_trabalhador, this);
@@ -32,7 +35,10 @@ void ThreadPool::enfileirar(std::function<void()> tarefa) {
 void ThreadPool::pausar() { pausado_.store(true); }
 
 void ThreadPool::retomar() {
-    pausado_.store(false);
+    {
+        std::lock_guard<std::mutex> trava(mutex_fila_);
+        pausado_.store(false);
+    }
     condicao_fila_.notify_all();
 }
 
@@ -50,7 +56,7 @@ void ThreadPool::loop_trabalhador() {
                 return;
             }
 
-            if (pausado_.load()) {
+            if (pausado_.load() && !parar_.load()) {
                 continue;
             }
 

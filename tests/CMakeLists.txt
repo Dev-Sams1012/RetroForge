@@ -1,0 +1,5 @@
+foreach(nome conversao)
+    add_executable(teste_${nome} teste_${nome}.cpp)
+    target_link_libraries(teste_${nome} PRIVATE retroforge_core)
+    add_test(NAME ${nome} COMMAND teste_${nome})
+endforeach()
