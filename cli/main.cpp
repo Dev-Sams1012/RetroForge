@@ -1,89 +1,94 @@
-#include "retroforge/batch/BatchConversionManager.hpp"
-#include "retroforge/bootstrap/CompressionEngineFactory.hpp"
-#include "retroforge/bootstrap/IdentificationEngineFactory.hpp"
-#include "retroforge/concurrency/monitors/LinuxProcStatCpuMonitor.hpp"
-#include "retroforge/models/ConversionJob.hpp"
+#include "Comandos.hpp"
 
+#include "BuildInfo.hpp"
+
+#include <CLI/CLI.hpp>
+
+#include <algorithm>
+#include <exception>
 #include <iostream>
-#include <memory>
 #include <string>
 #include <thread>
-#include <vector>
 
-using namespace retroforge;
+using retroforge::cli::Opcoes;
 
-std::string nome_do_console(models::Console c) {
-    switch (c) {
-    case models::Console::PS1:
-        return "PS1";
-    case models::Console::PS2:
-        return "PS2";
-    case models::Console::PSP:
-        return "PSP";
-    case models::Console::PSP_PBP:
-        return "PSP (EBOOT.PBP)";
-    case models::Console::GameCube:
-        return "GameCube";
-    case models::Console::Dreamcast:
-        return "Dreamcast (Limpo)";
-    case models::Console::DreamcastModificado:
-        return "Dreamcast (Modificado)";
-    case models::Console::Genesis:
-        return "Mega Drive / Genesis";
-    case models::Console::SNES:
-        return "SNES";
-    case models::Console::SegaCD:
-        return "Sega CD";
-    case models::Console::Saturn:
-        return "Sega Saturn";
-    case models::Console::Desconhecido:
-        return "Desconhecido";
-    default:
-        return "Outro";
-    }
+namespace {
+
+void opcoes_de_entrada(CLI::App *comando, Opcoes &opcoes) {
+    comando->add_option("caminhos", opcoes.entradas, "Arquivos ou pastas de jogos")->required();
+    comando->add_flag("--sem-subpastas", opcoes.sem_subpastas, "Nao entrar em subpastas");
 }
 
-int main() {
-    auto identificador = bootstrap::IdentificationEngineFactory::criar();
-    auto roteador = bootstrap::CompressionEngineFactory::criar();
+void opcoes_de_saida(CLI::App *comando, Opcoes &opcoes) {
+    comando->add_option("-o,--saida", opcoes.pasta_de_saida,
+                        "Pasta de destino (padrao: ao lado do original)");
+    comando->add_flag("--sobrescrever", opcoes.sobrescrever, "Refazer arquivos ja convertidos");
+}
 
-    auto monitor_cpu = std::make_shared<concurrency::monitors::LinuxProcStatCpuMonitor>();
+} // namespace
 
-    auto num_threads = std::thread::hardware_concurrency();
+int main(int argc, char **argv) {
+    Opcoes opcoes;
+    opcoes.tarefas = std::max(1u, std::thread::hardware_concurrency() / 4);
 
-    double limiar_throttle_percentual = 95.0;
+    CLI::App app{"RetroForge: identifica e compacta bibliotecas de jogos retro."};
+    app.set_version_flag(
+        "-v,--version", "RetroForge " + std::string(retroforge::core::BuildInfo::version_string()));
+    app.require_subcommand(1);
+    app.footer("Exemplos:\n"
+               "  retroforge estimar ~/Jogos\n"
+               "  retroforge comprimir ~/Jogos --saida ~/Compactados\n"
+               "Os arquivos originais nunca sao apagados.");
 
-    batch::BatchConversionManager gerenciador(roteador, num_threads, monitor_cpu,
-                                              limiar_throttle_percentual);
+    auto *identificar = app.add_subcommand("identificar", "Mostra o console de cada arquivo");
+    opcoes_de_entrada(identificar, opcoes);
 
-    std::vector<std::string> arquivos_para_testar = {};
+    auto *estimar = app.add_subcommand("estimar", "Mostra o plano e a economia estimada");
+    opcoes_de_entrada(estimar, opcoes);
+    opcoes_de_saida(estimar, opcoes);
 
-    std::cout << "============================================\n";
-    std::cout << " PROTÓTIPO FUNCIONAL - MAIN RETROFORGE \n";
-    std::cout << " (Thread Pool: " << num_threads
-              << " workers, Auto-Throttle: " << limiar_throttle_percentual << ")\n";
-    std::cout << "============================================\n\n";
+    auto *comprimir = app.add_subcommand("comprimir", "Converte os jogos para formatos compactos");
+    opcoes_de_entrada(comprimir, opcoes);
+    opcoes_de_saida(comprimir, opcoes);
+    comprimir->add_flag("-n,--simular", opcoes.simular, "Mostrar o plano sem converter nada");
+    comprimir->add_option("-j,--tarefas", opcoes.tarefas, "Conversoes simultaneas")
+        ->check(CLI::Range(1, 64))
+        ->capture_default_str();
+    comprimir
+        ->add_option("--limite-cpu", opcoes.limite_cpu,
+                     "Nao iniciar novas conversoes acima deste uso de CPU, em % (0 desativa)")
+        ->check(CLI::Range(0.0, 100.0))
+        ->capture_default_str();
 
-    for (const auto &caminho : arquivos_para_testar) {
-        std::cout << "[ARQUIVO] " << caminho << "\n";
+    auto *verificar = app.add_subcommand("verificar", "Confere os conversores instalados");
 
-        auto console = identificador.identify(caminho);
-        std::cout << "  -> Identificado como: " << nome_do_console(console) << "\n";
-
-        if (console == models::Console::Desconhecido) {
-            std::cout << "  -> Ignorando arquivo. Nao reconhecido pelos detectores.\n\n";
-            continue;
-        }
-
-        auto job = std::make_shared<models::ConversionJob>(caminho, console);
-        gerenciador.adicionar_job(job);
-
-        std::cout << "  -> Job enfileirado para conversao em paralelo.\n\n";
+    if (argc == 1) {
+        std::cout << app.help();
+        return retroforge::cli::SUCESSO;
     }
 
-    std::cout << "Aguardando conclusao de todos os jobs enfileirados...\n";
-    gerenciador.aguardar_conclusao();
-    std::cout << "Todos os jobs foram processados.\n";
+    try {
+        app.parse(argc, argv);
+    } catch (const CLI::ParseError &erro) {
+        return app.exit(erro) == 0 ? retroforge::cli::SUCESSO : retroforge::cli::USO_INCORRETO;
+    }
 
-    return 0;
+    try {
+        if (*identificar) {
+            return retroforge::cli::identificar(opcoes);
+        }
+        if (*estimar) {
+            return retroforge::cli::estimar(opcoes);
+        }
+        if (*comprimir) {
+            return retroforge::cli::comprimir(opcoes);
+        }
+        if (*verificar) {
+            return retroforge::cli::verificar();
+        }
+    } catch (const std::exception &erro) {
+        std::cerr << "erro: " << erro.what() << "\n";
+        return retroforge::cli::FALHA;
+    }
+    return retroforge::cli::USO_INCORRETO;
 }

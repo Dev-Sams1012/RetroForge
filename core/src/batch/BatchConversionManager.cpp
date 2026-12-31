@@ -46,6 +46,10 @@ bool BatchConversionManager::cancelar_job(const std::string &caminho_origem) {
 }
 
 void BatchConversionManager::cancelar_todos() {
+    // Sem o throttle a fila nao fica pausada, e os jobs cancelados saem logo.
+    if (throttle_) {
+        throttle_->parar();
+    }
     std::lock_guard<std::mutex> trava(mutex_jobs_);
     for (auto &[caminho, job] : jobs_por_caminho_) {
         job->cancelar();
