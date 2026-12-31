@@ -1,40 +1,57 @@
 #include "retroforge/compression/converters/DolphinToolConverter.hpp"
-#include "retroforge/process/ExternalProcessHandle.hpp"
 
+#include "retroforge/process/ExternalProcessHandle.hpp"
+#include "retroforge/process/LocalizadorDeExecutavel.hpp"
+
+#include <chrono>
 #include <exception>
-#include <filesystem>
-#include <iostream>
 
 namespace retroforge::compression::converters {
 
-namespace fs = std::filesystem;
+namespace {
 
-bool DolphinToolConverter::comprimir(const std::shared_ptr<models::ConversionJob> &job) {
-    fs::path origem(job->caminho_origem());
-    fs::path destino = origem;
-    destino.replace_extension(".rvz");
+constexpr const char *APLICATIVO_FLATPAK = "org.DolphinEmu.dolphin-emu";
 
-    std::string comando =
-        "flatpak run --command=dolphin-tool org.DolphinEmu.dolphin-emu convert -i \"" +
-        origem.string() + "\" -o \"" + destino.string() + "\" -f rvz -b 131072 -c zstd -l 3";
-
-    try {
-        process::ExternalProcessHandle processo(comando);
-
-        std::string linha;
-        while (processo.read_line(linha)) {
-            if (job->is_cancelado()) {
-                return false;
-            }
-        }
-
-        job->set_progresso(100);
-        return true;
-
-    } catch (const std::exception &erro) {
-        std::cerr << "Falha ao converter via dolphin-tool: " << erro.what() << "\n";
+bool flatpak_tem_dolphin() {
+    if (!process::localizar_executavel("flatpak")) {
         return false;
     }
+    try {
+        process::ExternalProcessHandle consulta({"flatpak", "info", APLICATIVO_FLATPAK});
+        std::string linha;
+        while (consulta.ler_linha(linha, std::chrono::milliseconds(200)) != process::Leitura::Fim) {
+        }
+        return consulta.esperar() == 0;
+    } catch (const std::exception &) {
+        return false;
+    }
+}
+
+} // namespace
+
+bool DolphinToolConverter::disponivel() const {
+    return process::localizar_executavel("dolphin-tool").has_value() || flatpak_tem_dolphin();
+}
+
+std::vector<std::string>
+DolphinToolConverter::montar_comando(const models::ConversionJob &job,
+                                     const std::filesystem::path &saida) const {
+    const std::filesystem::path origem(job.caminho_origem());
+    std::vector<std::string> comando;
+    if (process::localizar_executavel("dolphin-tool")) {
+        comando = {"dolphin-tool"};
+    } else {
+        comando = {"flatpak", "run", "--command=dolphin-tool", APLICATIVO_FLATPAK};
+    }
+
+    for (const std::string &argumento :
+         {std::string("convert"), std::string("-i"), origem.string(), std::string("-o"),
+          saida.string(), std::string("-f"), std::string("rvz"), std::string("-b"),
+          std::string("131072"), std::string("-c"), std::string("zstd"), std::string("-l"),
+          std::string("5")}) {
+        comando.push_back(argumento);
+    }
+    return comando;
 }
 
 } // namespace retroforge::compression::converters
