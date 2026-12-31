@@ -32,8 +32,19 @@ int main(int argc, char **argv) {
     opcoes.tarefas = std::max(1u, std::thread::hardware_concurrency() / 4);
 
     CLI::App app{"RetroForge: identifica e compacta bibliotecas de jogos retro."};
-    app.set_version_flag(
-        "-v,--version", "RetroForge " + std::string(retroforge::core::BuildInfo::version_string()));
+    app.option_defaults()->group("Opcoes");
+    app.set_help_flag("-h,--help", "Mostra esta ajuda");
+    app.get_formatter()->label("OPTIONS", "Opcoes");
+    app.failure_message([](const CLI::App *, const CLI::Error &erro) {
+        return std::string("erro: ") + erro.what() + "\nUse --help para ver as opcoes.\n";
+    });
+    app.get_formatter()->label("POSITIONALS", "Argumentos");
+    app.get_formatter()->label("SUBCOMMAND", "COMANDO");
+    app.get_formatter()->label("REQUIRED", "obrigatorio");
+    app.get_formatter()->label("Usage", "Uso");
+    app.set_version_flag("-v,--version",
+                         "RetroForge " + std::string(retroforge::core::BuildInfo::version_string()),
+                         "Mostra a versao");
     app.require_subcommand(1);
     app.footer("Exemplos:\n"
                "  retroforge estimar ~/Jogos\n"
@@ -41,13 +52,16 @@ int main(int argc, char **argv) {
                "Os arquivos originais nunca sao apagados.");
 
     auto *identificar = app.add_subcommand("identificar", "Mostra o console de cada arquivo");
+    identificar->group("Comandos");
     opcoes_de_entrada(identificar, opcoes);
 
     auto *estimar = app.add_subcommand("estimar", "Mostra o plano e a economia estimada");
+    estimar->group("Comandos");
     opcoes_de_entrada(estimar, opcoes);
     opcoes_de_saida(estimar, opcoes);
 
     auto *comprimir = app.add_subcommand("comprimir", "Converte os jogos para formatos compactos");
+    comprimir->group("Comandos");
     opcoes_de_entrada(comprimir, opcoes);
     opcoes_de_saida(comprimir, opcoes);
     comprimir->add_flag("-n,--simular", opcoes.simular, "Mostrar o plano sem converter nada");
@@ -61,6 +75,11 @@ int main(int argc, char **argv) {
         ->capture_default_str();
 
     auto *verificar = app.add_subcommand("verificar", "Confere os conversores instalados");
+    verificar->group("Comandos");
+
+    for (auto *comando : app.get_subcommands({})) {
+        comando->get_help_ptr()->group("Opcoes");
+    }
 
     if (argc == 1) {
         std::cout << app.help();
