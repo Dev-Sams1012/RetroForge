@@ -1,4 +1,4 @@
-foreach(nome conversao identificacao)
+foreach(nome conversao identificacao biblioteca)
     add_executable(teste_${nome} teste_${nome}.cpp)
     target_link_libraries(teste_${nome} PRIVATE retroforge_core)
     add_test(NAME ${nome} COMMAND teste_${nome})
