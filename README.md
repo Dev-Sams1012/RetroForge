@@ -19,6 +19,19 @@ Imagens `.cdi` de Dreamcast e `EBOOT.PBP` de PSP são bloqueadas de propósito.
 
 ## Instalação (Linux)
 
+Pelo pacote da release (sem compilar): baixe o `.tar.gz` em
+[Releases](https://github.com/Dev-Sams1012/RetroForge/releases) e instale o binário em
+`~/.local/bin`, pasta de programas do seu usuário já presente no `PATH`:
+
+```sh
+tar -xzf retroforge-*.tar.gz
+mkdir -p ~/.local/bin
+cp retroforge-*/bin/retroforge ~/.local/bin/
+retroforge check
+```
+
+Ou compile a partir do código-fonte:
+
 ```sh
 # Ubuntu / Linux Mint
 sudo apt install build-essential cmake pkg-config libzip-dev libcurl4-openssl-dev libssl-dev \

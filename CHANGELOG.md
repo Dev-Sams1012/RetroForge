@@ -3,7 +3,7 @@
 Formato baseado no [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), com
 [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
-## [1.0.0] - ainda não publicada
+## [1.0.0] - 2027-01-01
 
 Primeira versão estável: CLI para Linux.
 
