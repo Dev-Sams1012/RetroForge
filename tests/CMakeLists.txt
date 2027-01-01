@@ -1,8 +1,12 @@
-foreach(nome conversao identificacao biblioteca metadados)
+foreach(nome conversao identificacao biblioteca metadados estimativa)
     add_executable(teste_${nome} teste_${nome}.cpp)
     target_link_libraries(teste_${nome} PRIVATE retroforge_core)
     add_test(NAME ${nome} COMMAND teste_${nome})
 endforeach()
+
+find_package(OpenSSL REQUIRED)
+# Para conferir os hashes contra as bibliotecas usadas.
+target_link_libraries(teste_estimativa PRIVATE retroforge_xxhash OpenSSL::Crypto)
 
 add_test(NAME cli COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/teste_cli.sh $<TARGET_FILE:retroforge_cli>)
 

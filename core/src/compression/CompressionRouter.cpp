@@ -51,6 +51,7 @@ ResultadoRoteamento CompressionRouter::rotear(const std::shared_ptr<models::Conv
         return ResultadoRoteamento::DestinoExistente;
     }
     if (!estrategia.disponivel()) {
+        job->set_mensagem_erro("install " + estrategia.nome_ferramenta());
         return ResultadoRoteamento::FerramentaAusente;
     }
 
