@@ -4,7 +4,8 @@ namespace retroforge::estimation {
 
 using models::Console;
 
-std::uintmax_t StorageEstimator::estimar(Console console, std::uintmax_t tamanho_original) const {
+EstimativaArmazenamento StorageEstimator::estimar(Console console,
+                                                  std::uintmax_t tamanho_original) const {
     double fracao = 1.0;
     switch (console) {
     case Console::PS1:
@@ -27,7 +28,8 @@ std::uintmax_t StorageEstimator::estimar(Console console, std::uintmax_t tamanho
     case Console::Desconhecido:
         break;
     }
-    return static_cast<std::uintmax_t>(static_cast<double>(tamanho_original) * fracao);
+    return {tamanho_original,
+            static_cast<std::uintmax_t>(static_cast<double>(tamanho_original) * fracao)};
 }
 
 } // namespace retroforge::estimation

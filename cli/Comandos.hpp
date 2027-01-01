@@ -15,6 +15,7 @@ struct Opcoes {
     bool sem_subpastas = false;
     bool sobrescrever = false;
     bool simular = false;
+    bool renomear = false;
     std::size_t tarefas = 1;
     double limite_cpu = 95.0; // 0 desativa a pausa automatica
 };
@@ -23,5 +24,7 @@ int identificar(const Opcoes &opcoes);
 int estimar(const Opcoes &opcoes);
 int comprimir(const Opcoes &opcoes);
 int verificar();
+int calcular_hashes(const Opcoes &opcoes);
+int buscar_metadados(const Opcoes &opcoes);
 
 } // namespace retroforge::cli

@@ -13,12 +13,6 @@ using models::Console;
 
 namespace {
 
-std::uintmax_t tamanho_de(const fs::path &arquivo) {
-    std::error_code erro;
-    auto tamanho = fs::file_size(arquivo, erro);
-    return erro ? 0 : tamanho;
-}
-
 // chdman so' aceita imagens cruas (.bin/.img) acompanhadas de .cue.
 bool exige_folha(Console console, const fs::path &arquivo) {
     auto extensao = identification::extensao_minuscula(arquivo);
@@ -38,15 +32,12 @@ std::vector<ItemDoPlano> PlanejadorDeLote::planejar(const std::vector<fs::path> 
         ItemDoPlano item;
         item.origem = arquivo;
         item.console = identificador_.identify(arquivo);
-        item.tamanho_original = tamanho_de(arquivo);
 
         bool faixa_ausente = false;
         for (const auto &faixa : identification::faixas_referenciadas(arquivo)) {
             std::error_code erro;
             faixa_ausente |= !fs::is_regular_file(faixa, erro);
-            item.tamanho_original += tamanho_de(faixa);
         }
-        item.tamanho_estimado = item.tamanho_original;
 
         const auto *estrategia = roteador_.estrategia_para(item.console);
 
@@ -71,11 +62,23 @@ std::vector<ItemDoPlano> PlanejadorDeLote::planejar(const std::vector<fs::path> 
                 item.situacao = Situacao::DestinoExistente;
             } else {
                 item.situacao = Situacao::Pronto;
-                item.tamanho_estimado = estimador_.estimar(item.console, item.tamanho_original);
             }
         }
 
         plano.push_back(std::move(item));
+    }
+
+    std::vector<estimation::ItemParaEstimativa> itens;
+    for (const auto &item : plano) {
+        itens.push_back({item.origem, item.console});
+    }
+    estimation::BatchStorageEstimator estimador(4);
+    const auto estimativas = estimador.estimar_lote(itens);
+    for (std::size_t i = 0; i < plano.size(); ++i) {
+        plano[i].tamanho_original = estimativas[i].tamanho_original;
+        plano[i].tamanho_estimado = plano[i].situacao == Situacao::Pronto
+                                        ? estimativas[i].tamanho_estimado
+                                        : estimativas[i].tamanho_original;
     }
 
     return plano;

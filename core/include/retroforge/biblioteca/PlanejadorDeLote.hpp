@@ -1,7 +1,7 @@
 #pragma once
 
 #include "retroforge/compression/CompressionRouter.hpp"
-#include "retroforge/estimation/StorageEstimator.hpp"
+#include "retroforge/estimation/BatchStorageEstimator.hpp"
 #include "retroforge/identification/ConsoleIdentifier.hpp"
 #include "retroforge/models/Console.hpp"
 
@@ -48,7 +48,6 @@ class PlanejadorDeLote {
   private:
     const identification::ConsoleIdentifier &identificador_;
     const compression::CompressionRouter &roteador_;
-    estimation::StorageEstimator estimador_;
 };
 
 } // namespace retroforge::biblioteca

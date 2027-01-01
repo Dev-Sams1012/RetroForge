@@ -21,7 +21,8 @@ Imagens `.cdi` de Dreamcast e `EBOOT.PBP` de PSP são bloqueadas de propósito.
 
 ```sh
 # Ubuntu / Linux Mint
-sudo apt install build-essential cmake pkg-config libzip-dev mame-tools
+sudo apt install build-essential cmake pkg-config libzip-dev libcurl4-openssl-dev libssl-dev \
+    nlohmann-json3-dev mame-tools
 
 git clone --recursive https://github.com/Dev-Sams1012/RetroForge.git
 cd RetroForge
