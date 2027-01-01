@@ -8,7 +8,7 @@ namespace retroforge::log {
 
 Registrador::Registrador(const std::filesystem::path &caminho) : arquivo_(caminho, std::ios::app) {
     if (!arquivo_) {
-        throw std::runtime_error("nao foi possivel abrir o log " + caminho.string());
+        throw std::runtime_error("could not open log file " + caminho.string());
     }
 }
 

@@ -29,24 +29,25 @@ bool LibzipPacker::comprimir(const std::shared_ptr<models::ConversionJob> &job,
                              const fs::path &saida) {
     const fs::path origem(job->caminho_origem());
     int codigo_erro = 0;
+    job->notificar("libzip: packing " + origem.string());
 
     std::unique_ptr<zip_t, DescartadorDeZip> arquivo(
         zip_open(saida.c_str(), ZIP_CREATE | ZIP_TRUNCATE, &codigo_erro));
     if (!arquivo) {
-        job->set_mensagem_erro("nao foi possivel criar o .zip (libzip " +
-                               std::to_string(codigo_erro) + ")");
+        job->set_mensagem_erro("could not create the .zip (libzip " + std::to_string(codigo_erro) +
+                               ")");
         return false;
     }
 
     zip_source_t *fonte = zip_source_file(arquivo.get(), origem.c_str(), 0, -1);
     if (!fonte) {
-        job->set_mensagem_erro("nao foi possivel ler o arquivo de origem");
+        job->set_mensagem_erro("could not read the source file");
         return false;
     }
 
     if (zip_file_add(arquivo.get(), origem.filename().c_str(), fonte, ZIP_FL_ENC_UTF_8) < 0) {
         zip_source_free(fonte);
-        job->set_mensagem_erro("nao foi possivel adicionar o arquivo ao .zip");
+        job->set_mensagem_erro("could not add the file to the .zip");
         return false;
     }
 
@@ -55,7 +56,7 @@ bool LibzipPacker::comprimir(const std::shared_ptr<models::ConversionJob> &job,
     zip_register_cancel_callback_with_state(arquivo.get(), deve_cancelar, nullptr, job.get());
 
     if (zip_close(arquivo.get()) < 0) {
-        job->set_mensagem_erro(std::string("falha ao gravar o .zip: ") +
+        job->set_mensagem_erro(std::string("could not write the .zip: ") +
                                zip_strerror(arquivo.get()));
         return false;
     }

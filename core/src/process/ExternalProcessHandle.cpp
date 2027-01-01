@@ -18,12 +18,12 @@ namespace retroforge::process {
 
 ExternalProcessHandle::ExternalProcessHandle(const std::vector<std::string> &argumentos) {
     if (argumentos.empty()) {
-        throw std::runtime_error("Comando vazio");
+        throw std::runtime_error("empty command");
     }
 
     int canal[2];
     if (pipe2(canal, O_CLOEXEC) != 0) {
-        throw std::runtime_error("Falha ao criar pipe");
+        throw std::runtime_error("could not create pipe");
     }
 
     std::vector<char *> argv;
@@ -54,7 +54,7 @@ ExternalProcessHandle::ExternalProcessHandle(const std::vector<std::string> &arg
 
     if (erro != 0) {
         close(canal[0]);
-        throw std::runtime_error("Falha ao iniciar " + argumentos[0] + ": " + std::strerror(erro));
+        throw std::runtime_error("could not start " + argumentos[0] + ": " + std::strerror(erro));
     }
 
     descritor_ = canal[0];

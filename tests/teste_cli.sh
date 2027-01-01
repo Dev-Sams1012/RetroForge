@@ -27,25 +27,40 @@ printf 'UMD_DATA.BIN' >"$T/lento/psp.iso"
 
 esperar_codigo 0 "$RF"
 esperar_codigo 0 "$RF" --version
-esperar_codigo 2 "$RF" comprimir
+esperar_codigo 2 "$RF" compress
 esperar_codigo 2 "$RF" inexistente
-esperar_codigo 1 "$RF" identificar "$T/nada"
-esperar_codigo 0 "$RF" identificar "$T/jogos"
-esperar_codigo 0 "$RF" comprimir "$T/jogos" --simular
+esperar_codigo 1 "$RF" identify "$T/nada"
+esperar_codigo 0 "$RF" identify "$T/jogos"
+esperar_codigo 0 "$RF" compress "$T/jogos" --dry-run
+# Sem terminal e sem --yes nada e' convertido.
+esperar_codigo 2 "$RF" compress "$T/jogos"
+grep -q 'use --yes' "$T/saida.txt" || falhar "nao pediu --yes"
+esperar_codigo 0 "$RF" -q identify "$T/jogos"
+esperar_codigo 0 "$RF" compress "$T/jogos" --dry-run -q
+[ ! -s "$T/saida.txt" ] || falhar "--quiet imprimiu algo"
+esperar_codigo 2 "$RF" -q -v check
 [ ! -e "$T/jogos/ps2.chd" ] || falhar "simulacao gravou arquivo"
-esperar_codigo 0 "$RF" comprimir "$T/jogos" -o "$T/out" -j 2
+esperar_codigo 0 "$RF" compress "$T/jogos" -o "$T/out" -j 2 --yes
 [ -f "$T/out/ps2.chd" ] && [ -f "$T/out/a.zip" ] || falhar "saidas ausentes"
 [ ! -e "$T/out/hack.chd" ] || falhar "CDI convertido"
 [ -f "$T/jogos/ps2.iso" ] || falhar "original apagado"
-esperar_codigo 0 "$RF" comprimir "$T/jogos" -o "$T/out"
-grep -q 'ja convertido' "$T/saida.txt" || falhar "nao avisou destino existente"
+esperar_codigo 0 "$RF" compress "$T/jogos" -o "$T/out" --yes
+grep -q 'already converted' "$T/saida.txt" || falhar "nao avisou destino existente"
+
+esperar_codigo 0 "$RF" compress "$T/jogos/ps2.iso" -o "$T/detalhe" --yes --verbose
+grep -q '\$ chdman createdvd' "$T/saida.txt" || falhar "--verbose sem o comando"
+
+# Ferramenta externa ausente: falha so' aquele arquivo.
+esperar_codigo 1 env PATH=/nonexistent "$RF" compress "$T/jogos" -o "$T/sem" --yes
+grep -q 'install chdman' "$T/saida.txt" || falhar "nao avisou ferramenta ausente"
+[ -f "$T/sem/a.zip" ] || falhar "o restante do lote nao seguiu"
 
 printf '#!/bin/sh\nexit 7\n' >"$T/bin/chdman"
-esperar_codigo 1 "$RF" comprimir "$T/jogos/ps2.iso"
+esperar_codigo 1 "$RF" compress "$T/jogos/ps2.iso" --yes
 [ ! -e "$T/jogos/ps2.chd" ] || falhar "saida parcial mantida"
 
 # Interrupcao: cancela o conversor e remove a saida parcial.
-"$RF" comprimir "$T/lento" --limite-cpu 0 >"$T/saida.txt" 2>&1 &
+"$RF" compress "$T/lento" --yes --cpu-limit 0 >"$T/saida.txt" 2>&1 &
 pid=$!
 sleep 1
 kill -TERM "$pid"

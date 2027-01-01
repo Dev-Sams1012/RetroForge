@@ -1,4 +1,4 @@
-"""Em um terminal: cancelar a conversao #1 mantem a #2; o log registra as duas."""
+"""Em um terminal: confirmar; cancelar a conversao #1 mantem a #2; o log registra as duas."""
 
 import os
 import pathlib
@@ -21,11 +21,12 @@ with tempfile.TemporaryDirectory() as pasta:
     pid, terminal = pty.fork()
     if pid == 0:
         os.environ["PATH"] = f"{raiz / 'bin'}:{os.environ['PATH']}"
-        os.execv(sys.argv[1], [sys.argv[1], "comprimir", str(jogos), "-j", "2",
-                               "--limite-cpu", "0", "--log", str(raiz / "log.txt")])
+        os.execv(sys.argv[1], [sys.argv[1], "compress", str(jogos), "-j", "2",
+                               "--cpu-limit", "0", "--log", str(raiz / "log.txt")])
 
     saida = b""
     enviado = False
+    confirmado = False
     inicio = time.time()
     while True:
         try:
@@ -35,6 +36,9 @@ with tempfile.TemporaryDirectory() as pasta:
         if not trecho:
             break
         saida += trecho
+        if not confirmado and b"[y/N]" in saida:
+            os.write(terminal, b"y\n")
+            confirmado = True
         if not enviado and b"Ctrl+C" in saida:
             time.sleep(0.3)
             os.write(terminal, b"1\n")
@@ -45,5 +49,28 @@ with tempfile.TemporaryDirectory() as pasta:
     assert os.waitstatus_to_exitcode(estado) == 0, saida
     assert sorted(p.name for p in jogos.iterdir()) == [
         "a-lento.iso", "b-rapido.cso", "b-rapido.iso"], saida
+
+    # Responder "n" nao converte nada.
+    (jogos / "b-rapido.cso").unlink()
+    pid, terminal = pty.fork()
+    if pid == 0:
+        os.environ["PATH"] = f"{raiz / 'bin'}:{os.environ['PATH']}"
+        os.execv(sys.argv[1], [sys.argv[1], "compress", str(jogos)])
+    saida = b""
+    respondido = False
+    while True:
+        try:
+            trecho = os.read(terminal, 4096)
+        except OSError:
+            break
+        if not trecho:
+            break
+        saida += trecho
+        if not respondido and b"[y/N]" in saida:
+            os.write(terminal, b"n\n")
+            respondido = True
+    os.waitpid(pid, 0)
+    assert b"Aborted" in saida, saida
+    assert not (jogos / "b-rapido.cso").exists(), saida
     registro = (raiz / "log.txt").read_text()
-    assert "cancelado" in registro and "ok" in registro, registro
+    assert "cancelled" in registro and "ok" in registro, registro

@@ -3,6 +3,7 @@
 #include "retroforge/models/Console.hpp"
 
 #include <atomic>
+#include <functional>
 #include <string>
 
 namespace retroforge::models {
@@ -25,6 +26,16 @@ class ConversionJob {
     const std::string &mensagem_erro() const { return mensagem_erro_; }
     void set_mensagem_erro(std::string mensagem) { mensagem_erro_ = std::move(mensagem); }
 
+    // Recebe o comando executado e as linhas do conversor (pela thread do job).
+    void set_observador(std::function<void(const std::string &)> observador) {
+        observador_ = std::move(observador);
+    }
+    void notificar(const std::string &linha) const {
+        if (observador_) {
+            observador_(linha);
+        }
+    }
+
     void set_progresso(int progresso) { progresso_.store(progresso); }
     int progresso() const { return progresso_.load(); }
 
@@ -37,6 +48,7 @@ class ConversionJob {
     std::string caminho_destino_;
     bool sobrescrever_{false};
     std::string mensagem_erro_;
+    std::function<void(const std::string &)> observador_;
     std::atomic<int> progresso_{0};
     std::atomic<bool> cancelado_{false};
 };

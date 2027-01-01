@@ -37,38 +37,47 @@ No Flatpak, o Dolphin precisa ter permissão de acesso à pasta dos jogos.
 
 ## Uso
 
+A CLI é toda em inglês (comandos, opções e mensagens).
+
 ```sh
-retroforge verificar                 # quais conversores estão instalados
-retroforge identificar ~/Jogos       # console de cada arquivo
-retroforge estimar ~/Jogos           # plano e economia estimada
-retroforge comprimir ~/Jogos --simular
-retroforge comprimir ~/Jogos --saida ~/Compactados
-retroforge hash ~/Jogos              # xxHash de cada jogo
-retroforge metadados ~/Jogos         # nome oficial, consultado no Hasheous
-retroforge metadados ~/Jogos --renomear
+retroforge check                     # quais conversores estão instalados
+retroforge identify ~/Games          # console de cada arquivo
+retroforge estimate ~/Games          # plano e economia estimada
+retroforge compress ~/Games --dry-run
+retroforge compress ~/Games --output-dir ~/Compressed
+retroforge hash ~/Games              # xxHash de cada jogo
+retroforge metadata ~/Games          # nome oficial, consultado no Hasheous
+retroforge metadata ~/Games --rename
 ```
+
+`compress` mostra o plano e pede confirmação (`y`) antes de converter. Em scripts, sem terminal,
+use `--yes`.
 
 | Opção | Efeito |
 |---|---|
-| `-o, --saida PASTA` | Grava tudo em uma única pasta (padrão: ao lado do original) |
-| `--sem-subpastas` | Não entra em subpastas |
-| `--sobrescrever` | Refaz arquivos já convertidos |
-| `-n, --simular` | Mostra o plano sem converter |
-| `-j, --tarefas N` | Conversões simultâneas (padrão: 1/4 dos núcleos) |
+| `-o, --output-dir PASTA` | Grava tudo em uma única pasta (padrão: ao lado do original) |
+| `--no-recursive` | Não entra em subpastas |
+| `--overwrite` | Refaz arquivos já convertidos |
+| `-n, --dry-run` | Mostra o plano sem converter |
+| `-y, --yes` | Converte sem pedir confirmação |
+| `-j, --jobs N` | Conversões simultâneas (padrão: 1/4 dos núcleos) |
+| `--cpu-limit %` | Não inicia novas conversões acima deste uso de CPU (padrão: 95; 0 desativa) |
 | `--log ARQUIVO` | Registra o resultado de cada conversão |
-| `--limite-cpu %` | Não inicia novas conversões acima deste uso de CPU (padrão: 95; 0 desativa) |
+| `-q, --quiet` | Mostra só resultados e erros |
+| `-v, --verbose` | Mostra detalhes, inclusive a saída do conversor |
+| `-V, --version` | Mostra a versão |
 
 `Ctrl+C` interrompe as conversões e remove os arquivos parciais. Para cancelar só uma, digite o
 número dela e Enter.
 
-`metadados` é o único comando que usa a internet: ele envia o SHA-1 de cada jogo ao
+`metadata` é o único comando que usa a internet: ele envia o SHA-1 de cada jogo ao
 [Hasheous](https://hasheous.org). Jogos com faixas (`.cue`, `.gdi`) não são renomeados.
 
 ## Menu de contexto
 
 ```sh
-./integracao/instalar-menu.sh            # Nemo, Nautilus e Dolphin
-./integracao/instalar-menu.sh --remover
+./integracao/install-menu.sh            # Nemo, Nautilus e Dolphin
+./integracao/install-menu.sh --remove
 ```
 
 Códigos de saída: `0` sucesso, `1` alguma falha, `2` uso incorreto, `130` interrompido.
@@ -76,7 +85,7 @@ Códigos de saída: `0` sucesso, `1` alguma falha, `2` uso incorreto, `130` inte
 ## Limitações da 1.0
 
 - Apenas Linux.
-- A economia mostrada por `estimar` é uma média por console, não uma medida do arquivo.
+- A economia mostrada por `estimate` é uma média por console, não uma medida do arquivo.
 - Interface gráfica ainda não existe.
 
 ## Desenvolvimento

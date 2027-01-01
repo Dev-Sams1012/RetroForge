@@ -8,11 +8,13 @@
 #include "retroforge/bootstrap/CompressionEngineFactory.hpp"
 #include "retroforge/bootstrap/IdentificationEngineFactory.hpp"
 #include "retroforge/concurrency/monitors/LinuxProcStatCpuMonitor.hpp"
+#include "retroforge/identification/FolhaDeFaixas.hpp"
 #include "retroforge/log/Registrador.hpp"
 #include "retroforge/models/NomeDoConsole.hpp"
 
 #include <algorithm>
 #include <atomic>
+#include <cctype>
 #include <chrono>
 #include <csignal>
 #include <iomanip>
@@ -40,19 +42,19 @@ void ao_interromper(int) { interrompido = 1; }
 const char *descrever(Situacao situacao) {
     switch (situacao) {
     case Situacao::Pronto:
-        return "pronto";
+        return "ready";
     case Situacao::Bloqueado:
-        return "bloqueado: converter pode corromper este formato, mantenha como esta";
+        return "blocked: converting could corrupt this format, keep it as it is";
     case Situacao::NaoReconhecido:
-        return "nao reconhecido";
+        return "not recognized";
     case Situacao::FaltaFolhaDeFaixas:
-        return "falta o arquivo .cue desta imagem";
+        return "missing the .cue file for this image";
     case Situacao::FaixaAusente:
-        return "a folha cita faixas que nao existem";
+        return "the sheet references tracks that do not exist";
     case Situacao::DestinoExistente:
-        return "ja convertido (use --sobrescrever para refazer)";
+        return "already converted (use --overwrite to redo)";
     case Situacao::DestinoRepetido:
-        return "outro arquivo deste lote gera o mesmo destino";
+        return "another file in this batch produces the same output";
     }
     return "";
 }
@@ -68,13 +70,13 @@ bool planejar(const Contexto &contexto, const Opcoes &opcoes, std::vector<ItemDo
     auto varredura =
         biblioteca::VarredorDeBiblioteca{}.varrer(opcoes.entradas, !opcoes.sem_subpastas);
     for (const auto &aviso : varredura.avisos) {
-        std::cerr << "aviso: " << aviso << "\n";
+        std::cerr << "warning: " << aviso << "\n";
     }
 
     biblioteca::PlanejadorDeLote planejador(contexto.identificador, contexto.roteador);
     plano = planejador.planejar(varredura.arquivos, {opcoes.pasta_de_saida, opcoes.sobrescrever});
-    if (plano.empty()) {
-        std::cout << "Nenhum jogo encontrado.\n";
+    if (plano.empty() && opcoes.detalhamento != Detalhamento::Silencioso) {
+        std::cout << "No games found.\n";
     }
     return varredura.avisos.empty();
 }
@@ -89,10 +91,10 @@ void mostrar_totais(const std::vector<ItemDoPlano> &plano) {
             estimado += item.tamanho_estimado;
         }
     }
-    std::cout << "\n" << prontos << " de " << plano.size() << " arquivo(s) a converter";
+    std::cout << "\n" << prontos << " of " << plano.size() << " file(s) to convert";
     if (prontos > 0) {
         std::cout << ": " << formatar_tamanho(original) << " -> ~" << formatar_tamanho(estimado)
-                  << " (economia estimada de " << formatar_tamanho(original - estimado) << ")";
+                  << " (estimated savings: " << formatar_tamanho(original - estimado) << ")";
     }
     std::cout << "\n";
 }
@@ -106,7 +108,7 @@ void mostrar_plano(const std::vector<ItemDoPlano> &plano) {
                       << formatar_tamanho(item.tamanho_estimado) << "  "
                       << item.destino.filename().string() << "\n";
             if (!item.aviso.empty()) {
-                std::cout << "    aviso: " << item.aviso << "\n";
+                std::cout << "    warning: " << item.aviso << "\n";
             }
         } else {
             std::cout << "    " << descrever(item.situacao) << "\n";
@@ -116,28 +118,45 @@ void mostrar_plano(const std::vector<ItemDoPlano> &plano) {
 }
 
 // Acompanha o lote: uma linha por job encerrado e, no terminal, uma linha de progresso.
+// Acompanha o lote: uma linha por job encerrado e, no terminal, uma linha de progresso.
 class Painel {
   public:
-    Painel(std::size_t total, log::Registrador *registro) : total_(total), registro_(registro) {}
+    Painel(std::size_t total, Detalhamento detalhamento, log::Registrador *registro)
+        : total_(total), detalhamento_(detalhamento), registro_(registro) {}
 
-    void acompanhar(std::shared_ptr<models::ConversionJob> job) { jobs_.push_back(std::move(job)); }
+    void acompanhar(std::shared_ptr<models::ConversionJob> job) {
+        if (detalhamento_ == Detalhamento::Detalhado) {
+            const std::string nome = fs::path(job->caminho_origem()).filename().string();
+            job->set_observador([this, nome](const std::string &linha) {
+                std::lock_guard<std::mutex> trava(mutex_);
+                limpar_linha();
+                std::cout << "  [" << nome << "] " << linha << std::endl;
+            });
+        }
+        jobs_.push_back(std::move(job));
+    }
 
     void concluir(const std::shared_ptr<models::ConversionJob> &job,
                   ResultadoRoteamento resultado) {
         std::lock_guard<std::mutex> trava(mutex_);
         limpar_linha();
         const fs::path origem(job->caminho_origem());
+        const bool silencioso = detalhamento_ == Detalhamento::Silencioso;
 
         if (registro_) {
             const char *estado = resultado == ResultadoRoteamento::Convertido  ? "ok"
-                                 : resultado == ResultadoRoteamento::Cancelado ? "cancelado"
-                                                                               : "falhou";
+                                 : resultado == ResultadoRoteamento::Cancelado ? "cancelled"
+                                                                               : "failed";
             registro_->registrar(std::string(estado) + "  " + origem.string() +
                                  (job->mensagem_erro().empty() ? "" : "  " + job->mensagem_erro()));
         }
 
         switch (resultado) {
         case ResultadoRoteamento::Convertido: {
+            ++convertidos_;
+            if (silencioso) {
+                break;
+            }
             std::error_code erro;
             auto tamanho = fs::file_size(job->caminho_destino(), erro);
             std::cout << "[ok]        " << origem.string() << " -> "
@@ -146,15 +165,16 @@ class Painel {
                 std::cout << " (" << formatar_tamanho(tamanho) << ")";
             }
             std::cout << std::endl;
-            ++convertidos_;
             break;
         }
         case ResultadoRoteamento::Cancelado:
-            std::cout << "[cancelado] " << origem.string() << std::endl;
+            if (!silencioso) {
+                std::cout << "[cancelled] " << origem.string() << std::endl;
+            }
             break;
         default:
-            std::cout << "[falhou]    " << origem.string() << "\n    "
-                      << (job->mensagem_erro().empty() ? "conversao recusada"
+            std::cerr << "[failed]    " << origem.string() << "\n    "
+                      << (job->mensagem_erro().empty() ? "conversion refused"
                                                        : job->mensagem_erro())
                       << std::endl;
             ++falhas_;
@@ -194,14 +214,25 @@ class Painel {
 
   private:
     const std::size_t total_;
+    const Detalhamento detalhamento_;
     log::Registrador *registro_;
-    const bool terminal_ = isatty(STDERR_FILENO) != 0;
+    const bool terminal_ = detalhamento_ != Detalhamento::Silencioso && isatty(STDERR_FILENO) != 0;
     std::mutex mutex_;
     std::vector<std::shared_ptr<models::ConversionJob>> jobs_;
     std::atomic<std::size_t> encerrados_{0};
     std::size_t convertidos_ = 0;
     std::size_t falhas_ = 0;
 };
+
+// So' um "y" ou "yes" explicito autoriza a conversao.
+bool perguntar(std::size_t quantidade) {
+    std::cerr << "Convert " << quantidade << " file(s)? [y/N] " << std::flush;
+    std::string resposta;
+    std::getline(std::cin, resposta);
+    std::transform(resposta.begin(), resposta.end(), resposta.begin(),
+                   [](unsigned char c) { return std::tolower(c); });
+    return resposta == "y" || resposta == "yes";
+}
 
 // Sem bloquear: um numero digitado seguido de Enter cancela aquela conversao.
 void atender_teclado(batch::BatchConversionManager &gerenciador,
@@ -235,6 +266,12 @@ int identificar(const Opcoes &opcoes) {
     for (const auto &item : plano) {
         std::cout << std::left << std::setw(16) << models::nome_do_console(item.console) << " "
                   << item.origem.string() << "\n";
+        if (opcoes.detalhamento == Detalhamento::Detalhado) {
+            std::cout << "    " << formatar_tamanho(item.tamanho_original) << "\n";
+            for (const auto &faixa : identification::faixas_referenciadas(item.origem)) {
+                std::cout << "    track: " << faixa.filename().string() << "\n";
+            }
+        }
     }
     return leitura_completa ? SUCESSO : FALHA;
 }
@@ -244,12 +281,17 @@ int estimar(const Opcoes &opcoes) {
     std::vector<ItemDoPlano> plano;
     bool leitura_completa = planejar(contexto, opcoes, plano);
     if (!plano.empty()) {
-        mostrar_plano(plano);
+        if (opcoes.detalhamento == Detalhamento::Silencioso) {
+            mostrar_totais(plano);
+        } else {
+            mostrar_plano(plano);
+        }
     }
     return leitura_completa ? SUCESSO : FALHA;
 }
 
 int comprimir(const Opcoes &opcoes) {
+    const bool silencioso = opcoes.detalhamento == Detalhamento::Silencioso;
     Contexto contexto;
     std::vector<ItemDoPlano> plano;
     bool leitura_completa = planejar(contexto, opcoes, plano);
@@ -257,38 +299,51 @@ int comprimir(const Opcoes &opcoes) {
         return leitura_completa ? SUCESSO : FALHA;
     }
 
-    if (opcoes.simular) {
+    if (!silencioso) {
         mostrar_plano(plano);
-        std::cout << "Simulacao: nada foi alterado.\n";
-        return leitura_completa ? SUCESSO : FALHA;
     }
-
-    if (!opcoes.pasta_de_saida.empty()) {
-        std::error_code erro;
-        fs::create_directories(opcoes.pasta_de_saida, erro);
-        if (erro) {
-            std::cerr << "erro: nao foi possivel criar " << opcoes.pasta_de_saida.string() << ": "
-                      << erro.message() << "\n";
-            return FALHA;
+    if (opcoes.simular) {
+        if (!silencioso) {
+            std::cout << "Dry run: nothing was changed.\n";
         }
+        return leitura_completa ? SUCESSO : FALHA;
     }
 
     std::vector<ItemDoPlano> prontos;
     std::size_t sem_ferramenta = 0;
     for (const auto &item : plano) {
         if (item.situacao != Situacao::Pronto) {
-            std::cout << "[ignorado]  " << item.origem.string() << ": " << descrever(item.situacao)
-                      << "\n";
             continue;
         }
         const auto *estrategia = contexto.roteador.estrategia_para(item.console);
         if (!estrategia->disponivel()) {
-            std::cout << "[falhou]    " << item.origem.string() << ": instale "
-                      << estrategia->nome_ferramenta() << " (veja 'retroforge verificar')\n";
+            std::cerr << "[failed]    " << item.origem.string() << ": install "
+                      << estrategia->nome_ferramenta() << " (see 'retroforge check')\n";
             ++sem_ferramenta;
             continue;
         }
         prontos.push_back(item);
+    }
+
+    if (!prontos.empty() && !opcoes.confirmado) {
+        if (isatty(STDIN_FILENO) == 0) {
+            std::cerr << "error: confirmation required; use --yes to convert without asking\n";
+            return USO_INCORRETO;
+        }
+        if (!perguntar(prontos.size())) {
+            std::cerr << "Aborted: nothing was changed.\n";
+            return SUCESSO;
+        }
+    }
+
+    if (!opcoes.pasta_de_saida.empty()) {
+        std::error_code erro;
+        fs::create_directories(opcoes.pasta_de_saida, erro);
+        if (erro) {
+            std::cerr << "error: could not create " << opcoes.pasta_de_saida.string() << ": "
+                      << erro.message() << "\n";
+            return FALHA;
+        }
     }
 
     std::unique_ptr<log::Registrador> registro;
@@ -297,18 +352,20 @@ int comprimir(const Opcoes &opcoes) {
     }
 
     bool teclado_aberto = isatty(STDIN_FILENO) != 0;
-    if (teclado_aberto && prontos.size() > 1) {
+    if (teclado_aberto && !silencioso && prontos.size() > 1) {
         for (std::size_t i = 0; i < prontos.size(); ++i) {
             std::cout << "  #" << i + 1 << " " << prontos[i].origem.string() << "\n";
         }
-        std::cout << "Digite o numero e Enter para cancelar uma conversao; Ctrl+C cancela tudo."
+        std::cout << "Type a number and press Enter to cancel one conversion; "
+                     "Ctrl+C cancels all."
                   << std::endl;
     }
 
-    Painel painel(prontos.size(), registro.get());
+    Painel painel(prontos.size(), opcoes.detalhamento, registro.get());
     std::signal(SIGINT, ao_interromper);
     std::signal(SIGTERM, ao_interromper);
     std::signal(SIGHUP, ao_interromper);
+    const auto inicio = std::chrono::steady_clock::now();
 
     {
         std::shared_ptr<concurrency::ICpuMonitor> monitor;
@@ -344,10 +401,17 @@ int comprimir(const Opcoes &opcoes) {
     }
 
     const auto falhas = painel.falhas() + sem_ferramenta;
-    std::cout << "\nConvertidos: " << painel.convertidos() << " | Falhas: " << falhas
-              << " | Ignorados: " << plano.size() - prontos.size() - sem_ferramenta << "\n";
-    if (painel.convertidos() > 0) {
-        std::cout << "Os originais foram mantidos.\n";
+    if (!silencioso) {
+        std::cout << "\nConverted: " << painel.convertidos() << " | Failed: " << falhas
+                  << " | Skipped: " << plano.size() - prontos.size() - sem_ferramenta << "\n";
+        if (painel.convertidos() > 0) {
+            std::cout << "The original files were kept.\n";
+        }
+    }
+    if (opcoes.detalhamento == Detalhamento::Detalhado) {
+        const std::chrono::duration<double> duracao = std::chrono::steady_clock::now() - inicio;
+        std::cout << "Elapsed time: " << std::fixed << std::setprecision(1) << duracao.count()
+                  << " s\n";
     }
 
     if (interrompido) {
@@ -356,7 +420,7 @@ int comprimir(const Opcoes &opcoes) {
     return falhas == 0 && leitura_completa ? SUCESSO : FALHA;
 }
 
-int verificar() {
+int verificar(const Opcoes &opcoes) {
     Contexto contexto;
     const std::pair<models::Console, const char *> rotas[] = {
         {models::Console::PS1, "PS1, PS2, Saturn, Sega CD, Dreamcast -> .chd"},
@@ -369,7 +433,10 @@ int verificar() {
         const auto *estrategia = contexto.roteador.estrategia_para(console);
         bool disponivel = estrategia->disponivel();
         completo &= disponivel;
-        std::cout << (disponivel ? "[ok]      " : "[ausente] ") << std::left << std::setw(14)
+        if (opcoes.detalhamento == Detalhamento::Silencioso && disponivel) {
+            continue;
+        }
+        std::cout << (disponivel ? "[ok]      " : "[missing] ") << std::left << std::setw(14)
                   << estrategia->nome_ferramenta() << descricao << "\n";
     }
     return completo ? SUCESSO : FALHA;

@@ -35,7 +35,7 @@ constexpr std::string_view nome_do_console(Console console) {
     case Console::Desconhecido:
         break;
     }
-    return "Desconhecido";
+    return "Unknown";
 }
 
 } // namespace retroforge::models

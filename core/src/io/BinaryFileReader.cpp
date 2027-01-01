@@ -9,7 +9,7 @@ BinaryFileReader::BinaryFileReader(const std::string &caminho)
     : arquivo_(caminho, std::ios::in | std::ios::binary), tamanho_total_(0) {
 
     if (!arquivo_.is_open()) {
-        throw std::runtime_error(" Nao foi possivel abrir : " + caminho);
+        throw std::runtime_error("could not open " + caminho);
     }
 
     tamanho_total_ = std::filesystem::file_size(caminho);
