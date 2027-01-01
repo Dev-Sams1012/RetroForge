@@ -45,6 +45,8 @@ install(FILES README.md CHANGELOG.md LICENSE.md COMMERCIAL.md TERCEIROS.md
         DESTINATION share/doc/retroforge)
 install(PROGRAMS integracao/install-menu.sh integracao/retroforge-menu
         DESTINATION share/retroforge/integracao)
+install(FILES integracao/retroforge.svg
+        DESTINATION share/icons/hicolor/scalable/apps)
 
 set(CPACK_GENERATOR TGZ)
 set(CPACK_PACKAGE_NAME retroforge)
