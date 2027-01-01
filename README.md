@@ -11,7 +11,7 @@ Funciona offline, e **os arquivos originais nunca são apagados**.
 | PS1, Saturn, Sega CD | `.cue` + `.bin`, `.iso` | `.chd` | `chdman` |
 | PS2 | `.iso`, `.cue` + `.bin` | `.chd` | `chdman` |
 | Dreamcast | `.gdi` | `.chd` | `chdman` |
-| GameCube | `.iso` | `.rvz` | `dolphin-tool` |
+| GameCube, Wii | `.iso` | `.rvz` | `dolphin-tool` |
 | PSP | `.iso` | `.cso` | `maxcso` |
 | SNES, Mega Drive | `.sfc`, `.smc`, `.md`, `.gen`, `.32x` | `.zip` | embutido (libzip) |
 
@@ -43,6 +43,9 @@ retroforge identificar ~/Jogos       # console de cada arquivo
 retroforge estimar ~/Jogos           # plano e economia estimada
 retroforge comprimir ~/Jogos --simular
 retroforge comprimir ~/Jogos --saida ~/Compactados
+retroforge hash ~/Jogos              # xxHash de cada jogo
+retroforge metadados ~/Jogos         # nome oficial, consultado no Hasheous
+retroforge metadados ~/Jogos --renomear
 ```
 
 | Opção | Efeito |
@@ -52,9 +55,21 @@ retroforge comprimir ~/Jogos --saida ~/Compactados
 | `--sobrescrever` | Refaz arquivos já convertidos |
 | `-n, --simular` | Mostra o plano sem converter |
 | `-j, --tarefas N` | Conversões simultâneas (padrão: 1/4 dos núcleos) |
+| `--log ARQUIVO` | Registra o resultado de cada conversão |
 | `--limite-cpu %` | Não inicia novas conversões acima deste uso de CPU (padrão: 95; 0 desativa) |
 
-`Ctrl+C` interrompe as conversões e remove os arquivos parciais.
+`Ctrl+C` interrompe as conversões e remove os arquivos parciais. Para cancelar só uma, digite o
+número dela e Enter.
+
+`metadados` é o único comando que usa a internet: ele envia o SHA-1 de cada jogo ao
+[Hasheous](https://hasheous.org). Jogos com faixas (`.cue`, `.gdi`) não são renomeados.
+
+## Menu de contexto
+
+```sh
+./integracao/instalar-menu.sh            # Nemo, Nautilus e Dolphin
+./integracao/instalar-menu.sh --remover
+```
 
 Códigos de saída: `0` sucesso, `1` alguma falha, `2` uso incorreto, `130` interrompido.
 
@@ -62,7 +77,7 @@ Códigos de saída: `0` sucesso, `1` alguma falha, `2` uso incorreto, `130` inte
 
 - Apenas Linux.
 - A economia mostrada por `estimar` é uma média por console, não uma medida do arquivo.
-- Wii, scraper de metadados, menu de contexto e interface gráfica ainda não existem.
+- Interface gráfica ainda não existe.
 
 ## Desenvolvimento
 

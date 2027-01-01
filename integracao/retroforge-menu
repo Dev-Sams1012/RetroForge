@@ -1,0 +1,6 @@
+#!/bin/sh
+# Chamado pelo menu de contexto: converte e mantem o terminal aberto.
+retroforge comprimir "$@"
+echo
+printf 'Pressione Enter para fechar...'
+read -r _
