@@ -2,7 +2,7 @@
 
 namespace retroforge::identification::detectors {
 
-bool PbpDetector::matches(const std::vector<uint8_t> &cabecalho) const {
+bool PbpDetector::matches(std::span<const uint8_t> cabecalho) const {
     if (cabecalho.size() < 4) {
         return false;
     }

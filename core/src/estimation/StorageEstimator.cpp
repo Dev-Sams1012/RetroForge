@@ -16,6 +16,7 @@ EstimativaArmazenamento StorageEstimator::estimar(Console console,
         fracao = 0.60;
         break;
     case Console::GameCube:
+    case Console::Wii:
     case Console::PSP:
         fracao = 0.70;
         break;

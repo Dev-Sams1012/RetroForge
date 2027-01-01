@@ -8,6 +8,7 @@
 #include "retroforge/bootstrap/CompressionEngineFactory.hpp"
 #include "retroforge/bootstrap/IdentificationEngineFactory.hpp"
 #include "retroforge/concurrency/monitors/LinuxProcStatCpuMonitor.hpp"
+#include "retroforge/log/Registrador.hpp"
 #include "retroforge/models/NomeDoConsole.hpp"
 
 #include <algorithm>
@@ -18,6 +19,7 @@
 #include <iostream>
 #include <memory>
 #include <mutex>
+#include <poll.h>
 #include <system_error>
 #include <thread>
 #include <unistd.h>
@@ -103,6 +105,9 @@ void mostrar_plano(const std::vector<ItemDoPlano> &plano) {
             std::cout << "    " << formatar_tamanho(item.tamanho_original) << " -> ~"
                       << formatar_tamanho(item.tamanho_estimado) << "  "
                       << item.destino.filename().string() << "\n";
+            if (!item.aviso.empty()) {
+                std::cout << "    aviso: " << item.aviso << "\n";
+            }
         } else {
             std::cout << "    " << descrever(item.situacao) << "\n";
         }
@@ -113,7 +118,7 @@ void mostrar_plano(const std::vector<ItemDoPlano> &plano) {
 // Acompanha o lote: uma linha por job encerrado e, no terminal, uma linha de progresso.
 class Painel {
   public:
-    explicit Painel(std::size_t total) : total_(total) {}
+    Painel(std::size_t total, log::Registrador *registro) : total_(total), registro_(registro) {}
 
     void acompanhar(std::shared_ptr<models::ConversionJob> job) { jobs_.push_back(std::move(job)); }
 
@@ -122,6 +127,14 @@ class Painel {
         std::lock_guard<std::mutex> trava(mutex_);
         limpar_linha();
         const fs::path origem(job->caminho_origem());
+
+        if (registro_) {
+            const char *estado = resultado == ResultadoRoteamento::Convertido  ? "ok"
+                                 : resultado == ResultadoRoteamento::Cancelado ? "cancelado"
+                                                                               : "falhou";
+            registro_->registrar(std::string(estado) + "  " + origem.string() +
+                                 (job->mensagem_erro().empty() ? "" : "  " + job->mensagem_erro()));
+        }
 
         switch (resultado) {
         case ResultadoRoteamento::Convertido: {
@@ -157,10 +170,12 @@ class Painel {
         std::lock_guard<std::mutex> trava(mutex_);
         std::string linha =
             "[" + std::to_string(encerrados_.load()) + "/" + std::to_string(total_) + "]";
-        for (const auto &job : jobs_) {
+        for (std::size_t i = 0; i < jobs_.size(); ++i) {
+            const auto &job = jobs_[i];
             int progresso = job->progresso();
             if (progresso > 0 && progresso < 100) {
-                linha += " " + fs::path(job->caminho_origem()).stem().string().substr(0, 20) + " " +
+                linha += " #" + std::to_string(i + 1) + " " +
+                         fs::path(job->caminho_origem()).stem().string().substr(0, 20) + " " +
                          std::to_string(progresso) + "%";
             }
         }
@@ -179,6 +194,7 @@ class Painel {
 
   private:
     const std::size_t total_;
+    log::Registrador *registro_;
     const bool terminal_ = isatty(STDERR_FILENO) != 0;
     std::mutex mutex_;
     std::vector<std::shared_ptr<models::ConversionJob>> jobs_;
@@ -186,6 +202,28 @@ class Painel {
     std::size_t convertidos_ = 0;
     std::size_t falhas_ = 0;
 };
+
+// Sem bloquear: um numero digitado seguido de Enter cancela aquela conversao.
+void atender_teclado(batch::BatchConversionManager &gerenciador,
+                     const std::vector<ItemDoPlano> &itens, bool &teclado_aberto) {
+    pollfd entrada{STDIN_FILENO, POLLIN, 0};
+    if (!teclado_aberto || poll(&entrada, 1, 0) <= 0) {
+        return;
+    }
+    std::string linha;
+    if (!std::getline(std::cin, linha)) {
+        teclado_aberto = false;
+        return;
+    }
+    std::size_t numero = 0;
+    for (char c : linha) {
+        numero = c >= '0' && c <= '9' && numero <= itens.size() ? numero * 10 + (c - '0')
+                                                                : itens.size() + 1;
+    }
+    if (numero >= 1 && numero <= itens.size()) {
+        gerenciador.cancelar_job(itens[numero - 1].origem.string());
+    }
+}
 
 } // namespace
 
@@ -253,7 +291,21 @@ int comprimir(const Opcoes &opcoes) {
         prontos.push_back(item);
     }
 
-    Painel painel(prontos.size());
+    std::unique_ptr<log::Registrador> registro;
+    if (!opcoes.arquivo_de_log.empty()) {
+        registro = std::make_unique<log::Registrador>(opcoes.arquivo_de_log);
+    }
+
+    bool teclado_aberto = isatty(STDIN_FILENO) != 0;
+    if (teclado_aberto && prontos.size() > 1) {
+        for (std::size_t i = 0; i < prontos.size(); ++i) {
+            std::cout << "  #" << i + 1 << " " << prontos[i].origem.string() << "\n";
+        }
+        std::cout << "Digite o numero e Enter para cancelar uma conversao; Ctrl+C cancela tudo."
+                  << std::endl;
+    }
+
+    Painel painel(prontos.size(), registro.get());
     std::signal(SIGINT, ao_interromper);
     std::signal(SIGTERM, ao_interromper);
     std::signal(SIGHUP, ao_interromper);
@@ -283,6 +335,7 @@ int comprimir(const Opcoes &opcoes) {
                 cancelando = true;
                 gerenciador.cancelar_todos();
             }
+            atender_teclado(gerenciador, prontos, teclado_aberto);
             painel.atualizar();
             std::this_thread::sleep_for(std::chrono::milliseconds(100));
         }
@@ -307,7 +360,7 @@ int verificar() {
     Contexto contexto;
     const std::pair<models::Console, const char *> rotas[] = {
         {models::Console::PS1, "PS1, PS2, Saturn, Sega CD, Dreamcast -> .chd"},
-        {models::Console::GameCube, "GameCube -> .rvz"},
+        {models::Console::GameCube, "GameCube, Wii -> .rvz"},
         {models::Console::PSP, "PSP -> .cso"},
         {models::Console::SNES, "SNES, Mega Drive -> .zip"}};
 

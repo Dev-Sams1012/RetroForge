@@ -1,5 +1,5 @@
 #include "retroforge/identification/ConsoleIdentifier.hpp"
-#include "retroforge/io/BinaryFileReader.hpp"
+#include "retroforge/io/ArquivoMapeado.hpp"
 
 namespace retroforge::identification {
 
@@ -31,8 +31,8 @@ Console ConsoleIdentifier::identify(const std::filesystem::path &caminho) const 
     }
 
     try {
-        retroforge::io::BinaryFileReader leitor(caminho_binario.string());
-        auto cabecalho = leitor.read_at(0, TAMANHO_CABECALHO);
+        retroforge::io::ArquivoMapeado mapa(caminho_binario.string(), TAMANHO_CABECALHO);
+        auto cabecalho = mapa.dados();
 
         for (const auto &detector : detectores_binarios_) {
             if (detector->matches(cabecalho)) {

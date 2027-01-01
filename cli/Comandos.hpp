@@ -16,6 +16,7 @@ struct Opcoes {
     bool sobrescrever = false;
     bool simular = false;
     bool renomear = false;
+    std::filesystem::path arquivo_de_log;
     std::size_t tarefas = 1;
     double limite_cpu = 95.0; // 0 desativa a pausa automatica
 };

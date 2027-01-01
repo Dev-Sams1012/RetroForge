@@ -74,6 +74,8 @@ int main(int argc, char **argv) {
         ->check(CLI::Range(0.0, 100.0))
         ->capture_default_str();
 
+    comprimir->add_option("--log", opcoes.arquivo_de_log, "Registrar o resultado em um arquivo");
+
     auto *verificar = app.add_subcommand("verificar", "Confere os conversores instalados");
     verificar->group("Comandos");
 

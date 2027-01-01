@@ -23,6 +23,7 @@ compression::CompressionRouter CompressionEngineFactory::criar() {
     auto dolphin_tool = std::make_shared<compression::converters::DolphinToolConverter>();
 
     roteador.register_strategy(Console::GameCube, dolphin_tool);
+    roteador.register_strategy(Console::Wii, dolphin_tool);
 
     auto maxcso = std::make_shared<compression::converters::MaxcsoConverter>();
 

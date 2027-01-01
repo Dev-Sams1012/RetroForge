@@ -5,7 +5,7 @@
 
 namespace retroforge::identification::detectors {
 
-bool SegaCdDetector::matches(const std::vector<uint8_t> &cabecalho) const {
+bool SegaCdDetector::matches(std::span<const uint8_t> cabecalho) const {
     static constexpr std::string_view ASSINATURA = "SEGADISCSYSTEM";
 
     if (cabecalho.empty()) {

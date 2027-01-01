@@ -12,6 +12,7 @@
 #include "retroforge/identification/detectors/SegaCdDetector.hpp"
 #include "retroforge/identification/detectors/SegaSaturnDetector.hpp"
 #include "retroforge/identification/detectors/SnesDetector.hpp"
+#include "retroforge/identification/detectors/WiiDetector.hpp"
 
 #include <memory>
 
@@ -39,6 +40,8 @@ identification::ConsoleIdentifier IdentificationEngineFactory::criar() {
     motor.register_detector(std::make_unique<identification::detectors::SegaSaturnDetector>());
     motor.register_detector(std::make_unique<identification::detectors::SegaCdDetector>());
     motor.register_detector(std::make_unique<identification::detectors::GenesisDetector>());
+
+    motor.register_detector(std::make_unique<identification::detectors::WiiDetector>());
 
     return motor;
 }

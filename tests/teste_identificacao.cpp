@@ -22,6 +22,8 @@ int main() {
     };
 
     VERIFICAR(identificar("gc.iso", imagem(0x1C, "\xC2\x33\x9F\x3D")) == Console::GameCube);
+    VERIFICAR(identificar("wii.iso", imagem(0x18, "\x5D\x1C\x9E\xA3")) == Console::Wii);
+    VERIFICAR(identificar("vazio.iso", "") == Console::Desconhecido);
     VERIFICAR(identificar("ps1.bin", imagem(100, "SYSTEM.CNF BOOT = x")) == Console::PS1);
     VERIFICAR(identificar("ps2.iso", imagem(100, "SYSTEM.CNF BOOT2 = x")) == Console::PS2);
     VERIFICAR(identificar("psp.iso", imagem(200, "UMD_DATA.BIN")) == Console::PSP);

@@ -5,7 +5,7 @@
 
 namespace retroforge::identification::detectors {
 
-bool GenesisDetector::matches(const std::vector<uint8_t> &cabecalho) const {
+bool GenesisDetector::matches(std::span<const uint8_t> cabecalho) const {
     static constexpr size_t OFFSET_PADRAO = 0x0100;
     static constexpr size_t TAMANHO_MAGICO = 16;
 

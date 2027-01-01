@@ -14,6 +14,7 @@ enum class Console {
     Saturn,
     SegaCD,
     SNES,
+    Wii,
     Desconhecido
 };
 

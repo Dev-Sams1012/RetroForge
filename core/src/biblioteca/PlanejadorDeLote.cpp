@@ -3,6 +3,8 @@
 #include "retroforge/identification/Extensao.hpp"
 #include "retroforge/identification/FolhaDeFaixas.hpp"
 
+#include <algorithm>
+#include <cctype>
 #include <set>
 #include <system_error>
 
@@ -19,6 +21,20 @@ bool exige_folha(Console console, const fs::path &arquivo) {
     bool disco = console == Console::PS1 || console == Console::PS2 || console == Console::SegaCD ||
                  console == Console::Saturn;
     return disco && (extensao == ".bin" || extensao == ".img");
+}
+
+std::string aviso_para(Console console, const fs::path &arquivo) {
+    std::string nome = arquivo.filename().string();
+    std::transform(nome.begin(), nome.end(), nome.begin(),
+                   [](unsigned char c) { return std::isalnum(c) ? std::tolower(c) : ' '; });
+
+    if (console == Console::PSP && nome.find("god of war") != std::string::npos) {
+        return "jogo pesado: em PSP real ou aparelho fraco, .cso pode causar engasgos";
+    }
+    if (console == Console::GameCube || console == Console::Wii) {
+        return "o .rvz descarta o preenchimento inutil do disco; emuladores compativeis: Dolphin";
+    }
+    return {};
 }
 
 } // namespace
@@ -65,6 +81,9 @@ std::vector<ItemDoPlano> PlanejadorDeLote::planejar(const std::vector<fs::path> 
             }
         }
 
+        if (item.situacao == Situacao::Pronto) {
+            item.aviso = aviso_para(item.console, arquivo);
+        }
         plano.push_back(std::move(item));
     }
 
