@@ -1,4 +1,10 @@
-# RetroForge
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/assinatura.png">
+    <source media="(prefers-color-scheme: light)" srcset="assets/assinatura-claro.png">
+    <img src="assets/assinatura.png" alt="RetroForge — PRESS START. WE PRESS THE REST." width="720">
+  </picture>
+</p>
 
 Identifica e compacta bibliotecas de jogos retro pela linha de comando. O console é reconhecido
 pela estrutura e pela assinatura de cada arquivo, e cada um segue para o compressor adequado.

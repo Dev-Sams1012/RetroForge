@@ -9,20 +9,24 @@ auxiliar="$HOME/.local/bin/retroforge-menu"
 nemo="$dados/nemo/actions/retroforge.nemo_action"
 nautilus="$dados/nautilus/scripts/Optimize with RetroForge"
 dolphin="$dados/kio/servicemenus/retroforge.desktop"
+icone="$dados/icons/hicolor/scalable/apps/retroforge.svg"
 
 if [ "${1:-}" = "--remove" ]; then
-    rm -f "$auxiliar" "$nemo" "$nautilus" "$dolphin"
+    rm -f "$auxiliar" "$nemo" "$nautilus" "$dolphin" "$icone"
     echo "Context menu removed."
     exit 0
 fi
 
 mkdir -p "$(dirname "$auxiliar")" "$(dirname "$nemo")" "$(dirname "$nautilus")" \
-    "$(dirname "$dolphin")"
+    "$(dirname "$dolphin")" "$(dirname "$icone")"
 install -m 755 "$origem/retroforge-menu" "$auxiliar"
+install -m 644 "$origem/retroforge.svg" "$icone"
+command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -q "$dados/icons/hicolor" || true
 
 cat >"$nemo" <<FIM
 [Nemo Action]
 Name=Optimize with RetroForge
+Icon-Name=retroforge
 Exec=x-terminal-emulator -e "$auxiliar" %F
 Selection=notnone
 Extensions=any;
@@ -43,6 +47,7 @@ Actions=retroforge
 
 [Desktop Action retroforge]
 Name=Optimize with RetroForge
+Icon=retroforge
 Exec=konsole -e "$auxiliar" %F
 FIM
 chmod 755 "$dolphin"
