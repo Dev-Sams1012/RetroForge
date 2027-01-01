@@ -11,6 +11,7 @@ set_target_properties(retroforge_cli PROPERTIES OUTPUT_NAME retroforge)
 
 target_link_libraries(retroforge_cli PRIVATE 
     retroforge_core
+    retroforge_avisos
 )
 
 target_include_directories(retroforge_cli SYSTEM PRIVATE 

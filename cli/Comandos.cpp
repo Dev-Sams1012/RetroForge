@@ -248,8 +248,9 @@ void atender_teclado(batch::BatchConversionManager &gerenciador,
     }
     std::size_t numero = 0;
     for (char c : linha) {
-        numero = c >= '0' && c <= '9' && numero <= itens.size() ? numero * 10 + (c - '0')
-                                                                : itens.size() + 1;
+        numero = c >= '0' && c <= '9' && numero <= itens.size()
+                     ? numero * 10 + static_cast<std::size_t>(c - '0')
+                     : itens.size() + 1;
     }
     if (numero >= 1 && numero <= itens.size()) {
         gerenciador.cancelar_job(itens[numero - 1].origem.string());
