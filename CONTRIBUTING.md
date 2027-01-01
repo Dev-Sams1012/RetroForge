@@ -12,10 +12,16 @@ find core cli tests -name '*.cpp' -o -name '*.hpp' | xargs clang-format -i
 
 ## Convenções
 
-- C++20; identificadores, comentários e mensagens em português.
+- C++20; identificadores e comentários em português. Tudo que a CLI mostra é em inglês.
 - Cada arquivo inclui diretamente o que usa.
 - Commits no formato `tipo(escopo): descrição`, em inglês.
 - Nenhuma conversão pode apagar ou alterar o arquivo original.
+
+## Licença das contribuições
+
+O projeto usa a [PolyForm Noncommercial 1.0.0](LICENSE.md) e o autor concede licenças comerciais
+à parte. Ao enviar uma contribuição, você concorda que ela seja distribuída sob essa licença e que
+o autor possa incluí-la também nos acordos comerciais.
 
 ## Adicionar um console
 
