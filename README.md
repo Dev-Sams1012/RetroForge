@@ -96,3 +96,12 @@ ctest --test-dir build --output-on-failure
 ```
 
 Os testes usam arquivos sintéticos e conversores falsos. O livro do projeto está em `docs/`.
+
+## Licença
+
+Livre para uso não comercial ([PolyForm Noncommercial 1.0.0](LICENSE.md)). Uso comercial exige
+acordo prévio com o autor: veja [COMMERCIAL.md](COMMERCIAL.md). É código-fonte disponível, não
+"open source" pela definição da OSI.
+
+Veja também o [changelog](CHANGELOG.md), a [arquitetura](docs/ARQUITETURA.md) e a
+[política de compatibilidade](docs/COMPATIBILIDADE.md).
