@@ -11,7 +11,7 @@ env:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     steps:
     - uses: actions/checkout@v4
@@ -21,11 +21,11 @@ jobs:
     - name: Install System Dependencies
       run: |
         sudo apt-get update
-        sudo apt-get install -y clang-format pkg-config libzip-dev libcurl4-openssl-dev libssl-dev nlohmann-json3-dev
+        sudo apt-get install -y clang-format-18 pkg-config libzip-dev libcurl4-openssl-dev libssl-dev nlohmann-json3-dev
 
     - name: Check Code Formatting
       run: |
-        find core cli tests -type f \( -name "*.cpp" -o -name "*.hpp" -o -name "*.h" \) | xargs -r clang-format --dry-run --Werror
+        find core cli tests -type f \( -name "*.cpp" -o -name "*.hpp" -o -name "*.h" \) | xargs -r clang-format-18 --dry-run --Werror
         
     - name: Configure CMake
       run: cmake -B ${{github.workspace}}/build -DCMAKE_BUILD_TYPE=${{env.BUILD_TYPE}} -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DRETROFORGE_WERROR=ON
