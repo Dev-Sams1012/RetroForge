@@ -30,6 +30,8 @@ constexpr std::string_view nome_do_console(Console console) {
         return "Sega CD";
     case Console::SNES:
         return "SNES";
+    case Console::Wii:
+        return "Wii";
     case Console::Desconhecido:
         break;
     }

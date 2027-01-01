@@ -2,7 +2,7 @@
 
 namespace retroforge::identification::detectors {
 
-bool GameCubeDetector::matches(const std::vector<uint8_t> &cabecalho) const {
+bool GameCubeDetector::matches(std::span<const uint8_t> cabecalho) const {
     constexpr size_t OFFSET_ASSINATURA = 0x1C;
     constexpr uint32_t MAGIC_GAMECUBE = 0xC2339F3D;
 

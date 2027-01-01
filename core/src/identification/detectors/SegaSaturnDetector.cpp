@@ -5,7 +5,7 @@
 
 namespace retroforge::identification::detectors {
 
-bool SegaSaturnDetector::matches(const std::vector<uint8_t> &cabecalho) const {
+bool SegaSaturnDetector::matches(std::span<const uint8_t> cabecalho) const {
     static constexpr std::string_view ASSINATURA = "SEGASATURN";
 
     if (cabecalho.empty()) {

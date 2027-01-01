@@ -11,4 +11,7 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME metadados_cli
              COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/teste_metadados_cli.py
                      $<TARGET_FILE:retroforge_cli>)
+    add_test(NAME interativo
+             COMMAND Python3::Interpreter -I ${CMAKE_CURRENT_SOURCE_DIR}/teste_interativo.py
+                     $<TARGET_FILE:retroforge_cli>)
 endif()

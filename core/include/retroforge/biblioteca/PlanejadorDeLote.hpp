@@ -7,6 +7,7 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <string>
 #include <vector>
 
 namespace retroforge::biblioteca {
@@ -28,6 +29,7 @@ struct ItemDoPlano {
     Situacao situacao = Situacao::NaoReconhecido;
     std::uintmax_t tamanho_original = 0;
     std::uintmax_t tamanho_estimado = 0;
+    std::string aviso; // recomendacao para o usuario, se houver
 };
 
 struct OpcoesDoPlano {

@@ -5,7 +5,7 @@
 
 namespace retroforge::identification::detectors {
 
-bool Ps2Detector::matches(const std::vector<uint8_t> &cabecalho) const {
+bool Ps2Detector::matches(std::span<const uint8_t> cabecalho) const {
     static constexpr std::string_view SYSTEM_CNF = "SYSTEM.CNF";
     static constexpr std::string_view BOOT2 = "BOOT2";
 
