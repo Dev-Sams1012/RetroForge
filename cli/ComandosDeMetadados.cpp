@@ -24,7 +24,7 @@ biblioteca::ResultadoVarredura varrer(const Opcoes &opcoes) {
     auto varredura =
         biblioteca::VarredorDeBiblioteca{}.varrer(opcoes.entradas, !opcoes.sem_subpastas);
     for (const auto &aviso : varredura.avisos) {
-        std::cerr << "aviso: " << aviso << "\n";
+        std::cerr << "warning: " << aviso << "\n";
     }
     return varredura;
 }
@@ -48,8 +48,8 @@ fs::path nome_seguro(const std::string &oficial, const fs::path &original) {
 
 void renomear(const fs::path &jogo, const std::string &oficial) {
     if (!identification::faixas_referenciadas(jogo).empty()) {
-        std::cout << "    nao renomeado: o jogo tem faixas citadas em " << jogo.filename().string()
-                  << "\n";
+        std::cout << "    not renamed: the game has tracks referenced by "
+                  << jogo.filename().string() << "\n";
         return;
     }
     auto destino = nome_seguro(oficial, jogo);
@@ -58,12 +58,12 @@ void renomear(const fs::path &jogo, const std::string &oficial) {
         return;
     }
     if (fs::exists(destino, erro)) {
-        std::cout << "    nao renomeado: ja existe " << destino.filename().string() << "\n";
+        std::cout << "    not renamed: already exists " << destino.filename().string() << "\n";
         return;
     }
     fs::rename(jogo, destino, erro);
-    std::cout << (erro ? "    falha ao renomear: " + erro.message()
-                       : "    renomeado para " + destino.filename().string())
+    std::cout << (erro ? "    rename failed: " + erro.message()
+                       : "    renamed to " + destino.filename().string())
               << "\n";
 }
 
@@ -84,7 +84,7 @@ int calcular_hashes(const Opcoes &opcoes) {
     for (const auto &arquivo : arquivos) {
         auto encontrado = hashes.find(arquivo.string());
         if (encontrado == hashes.end()) {
-            std::cerr << "erro: nao foi possivel ler " << arquivo.string() << "\n";
+            std::cerr << "error: could not read " << arquivo.string() << "\n";
             completo = false;
             continue;
         }
@@ -103,12 +103,15 @@ int buscar_metadados(const Opcoes &opcoes) {
     bool completo = varredura.avisos.empty();
     for (const auto &jogo : varredura.arquivos) {
         std::cout << jogo.string() << std::endl;
+        if (opcoes.detalhamento == Detalhamento::Detalhado) {
+            std::cout << "    hashing " << arquivo_de_dados(jogo).filename().string() << std::endl;
+        }
         auto resultado = cliente.buscar_metadados(arquivo_de_dados(jogo));
         if (!resultado) {
-            std::cout << "    falha na consulta (rede, servidor ou leitura)\n";
+            std::cout << "    lookup failed (network, server or read error)\n";
             completo = false;
         } else if (!resultado->hash_reconhecida) {
-            std::cout << "    desconhecido (hack, traducao ou dump diferente)\n";
+            std::cout << "    unknown (hack, translation or different dump)\n";
         } else {
             std::cout << "    " << *resultado->nome_oficial;
             if (resultado->plataforma) {

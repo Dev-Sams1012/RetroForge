@@ -65,8 +65,7 @@ ResultadoRoteamento CompressionRouter::rotear(const std::shared_ptr<models::Conv
         if (!erro) {
             return ResultadoRoteamento::Convertido;
         }
-        job->set_mensagem_erro("nao foi possivel gravar " + destino.string() + ": " +
-                               erro.message());
+        job->set_mensagem_erro("could not write " + destino.string() + ": " + erro.message());
     }
 
     std::error_code erro_limpeza;

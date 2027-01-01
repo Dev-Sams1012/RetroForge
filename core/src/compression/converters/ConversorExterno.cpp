@@ -38,7 +38,13 @@ std::optional<int> extrair_porcentagem(std::string_view linha) {
 bool ConversorExterno::comprimir(const std::shared_ptr<models::ConversionJob> &job,
                                  const std::filesystem::path &saida) {
     try {
-        process::ExternalProcessHandle processo(montar_comando(*job, saida));
+        const auto comando = montar_comando(*job, saida);
+        std::string texto_do_comando = "$";
+        for (const auto &argumento : comando) {
+            texto_do_comando += " " + argumento;
+        }
+        job->notificar(texto_do_comando);
+        process::ExternalProcessHandle processo(comando);
 
         std::deque<std::string> ultimas_linhas;
         std::string linha;
@@ -59,6 +65,7 @@ bool ConversorExterno::comprimir(const std::shared_ptr<models::ConversionJob> &j
             if (auto porcentagem = extrair_porcentagem(linha)) {
                 job->set_progresso(*porcentagem);
             } else if (!linha.empty()) {
+                job->notificar(linha);
                 ultimas_linhas.push_back(linha);
                 if (ultimas_linhas.size() > 3) {
                     ultimas_linhas.pop_front();
@@ -69,7 +76,7 @@ bool ConversorExterno::comprimir(const std::shared_ptr<models::ConversionJob> &j
         int codigo = processo.esperar();
         if (codigo != 0) {
             std::string mensagem =
-                nome_ferramenta() + " terminou com codigo " + std::to_string(codigo);
+                nome_ferramenta() + " exited with code " + std::to_string(codigo);
             for (const auto &detalhe : ultimas_linhas) {
                 mensagem += "\n    " + detalhe;
             }

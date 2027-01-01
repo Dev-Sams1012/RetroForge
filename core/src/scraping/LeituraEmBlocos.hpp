@@ -13,7 +13,7 @@ template <typename Consumidor>
 void ler_em_blocos(const std::filesystem::path &caminho, Consumidor consumir) {
     std::ifstream arquivo(caminho, std::ios::binary);
     if (!arquivo) {
-        throw std::runtime_error("nao foi possivel abrir " + caminho.string());
+        throw std::runtime_error("could not open " + caminho.string());
     }
 
     std::vector<char> bloco(4 * 1024 * 1024);
@@ -24,7 +24,7 @@ void ler_em_blocos(const std::filesystem::path &caminho, Consumidor consumir) {
         }
     }
     if (!arquivo.eof()) {
-        throw std::runtime_error("erro de leitura em " + caminho.string());
+        throw std::runtime_error("read error in " + caminho.string());
     }
 }
 

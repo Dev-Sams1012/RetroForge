@@ -25,7 +25,7 @@ endif()
 
 # add_subdirectory(gui)
 install(FILES README.md DESTINATION share/doc/retroforge)
-install(PROGRAMS integracao/instalar-menu.sh integracao/retroforge-menu
+install(PROGRAMS integracao/install-menu.sh integracao/retroforge-menu
         DESTINATION share/retroforge/integracao)
 
 set(CPACK_GENERATOR TGZ)

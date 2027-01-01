@@ -29,10 +29,10 @@ std::string aviso_para(Console console, const fs::path &arquivo) {
                    [](unsigned char c) { return std::isalnum(c) ? std::tolower(c) : ' '; });
 
     if (console == Console::PSP && nome.find("god of war") != std::string::npos) {
-        return "jogo pesado: em PSP real ou aparelho fraco, .cso pode causar engasgos";
+        return "demanding game: .cso may cause stutter on a real PSP or weak devices";
     }
     if (console == Console::GameCube || console == Console::Wii) {
-        return "o .rvz descarta o preenchimento inutil do disco; emuladores compativeis: Dolphin";
+        return ".rvz drops the disc junk data; supported by the Dolphin emulator";
     }
     return {};
 }

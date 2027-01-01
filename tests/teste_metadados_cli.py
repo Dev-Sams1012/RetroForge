@@ -1,4 +1,4 @@
-"""Exercita 'metadados --renomear' contra um servidor local no lugar do Hasheous."""
+"""Exercita 'metadata --rename' contra um servidor local no lugar do Hasheous."""
 
 import hashlib
 import json
@@ -37,10 +37,10 @@ with tempfile.TemporaryDirectory() as pasta:
     (raiz / "b.sfc").write_bytes(b"hack")
     ambiente = dict(os.environ, RETROFORGE_API=f"http://127.0.0.1:{servidor.server_port}",
                     no_proxy="127.0.0.1", NO_PROXY="127.0.0.1")
-    saida = subprocess.run([sys.argv[1], "metadados", str(raiz), "--renomear"],
+    saida = subprocess.run([sys.argv[1], "metadata", str(raiz), "--rename"],
                            env=ambiente, capture_output=True, text=True)
     nomes = sorted(p.name for p in raiz.iterdir())
     assert saida.returncode == 0, saida.stdout + saida.stderr
     assert nomes == ["Jogo (USA).sfc", "b.sfc"], (nomes, saida.stdout)
-    assert "desconhecido" in saida.stdout
+    assert "unknown" in saida.stdout
 servidor.shutdown()

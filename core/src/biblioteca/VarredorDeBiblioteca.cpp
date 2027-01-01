@@ -43,7 +43,7 @@ template <typename Iterador> void percorrer(const fs::path &pasta, ResultadoVarr
         }
     }
     if (erro) {
-        resultado.avisos.push_back("Erro ao ler " + pasta.string() + ": " + erro.message());
+        resultado.avisos.push_back("Could not read " + pasta.string() + ": " + erro.message());
     }
 }
 
@@ -64,7 +64,7 @@ ResultadoVarredura VarredorDeBiblioteca::varrer(const std::vector<fs::path> &ent
         } else if (fs::is_regular_file(entrada, erro)) {
             resultado.arquivos.push_back(entrada);
         } else {
-            resultado.avisos.push_back("Nao encontrado: " + entrada.string());
+            resultado.avisos.push_back("Not found: " + entrada.string());
         }
     }
 

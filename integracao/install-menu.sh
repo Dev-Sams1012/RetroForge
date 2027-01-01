@@ -1,18 +1,18 @@
 #!/bin/sh
-# Instala "Otimizar com RetroForge" no Nemo, Nautilus e Dolphin, apenas para o usuario atual.
-# Uso: ./integracao/instalar-menu.sh [--remover]
+# Instala "Optimize with RetroForge" no Nemo, Nautilus e Dolphin, apenas para o usuario atual.
+# Uso: ./integracao/install-menu.sh [--remove]
 set -eu
 
 origem=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 dados=${XDG_DATA_HOME:-$HOME/.local/share}
 auxiliar="$HOME/.local/bin/retroforge-menu"
 nemo="$dados/nemo/actions/retroforge.nemo_action"
-nautilus="$dados/nautilus/scripts/Otimizar com RetroForge"
+nautilus="$dados/nautilus/scripts/Optimize with RetroForge"
 dolphin="$dados/kio/servicemenus/retroforge.desktop"
 
-if [ "${1:-}" = "--remover" ]; then
+if [ "${1:-}" = "--remove" ]; then
     rm -f "$auxiliar" "$nemo" "$nautilus" "$dolphin"
-    echo "Menu de contexto removido."
+    echo "Context menu removed."
     exit 0
 fi
 
@@ -22,7 +22,7 @@ install -m 755 "$origem/retroforge-menu" "$auxiliar"
 
 cat >"$nemo" <<FIM
 [Nemo Action]
-Name=Otimizar com RetroForge
+Name=Optimize with RetroForge
 Exec=x-terminal-emulator -e "$auxiliar" %F
 Selection=notnone
 Extensions=any;
@@ -42,9 +42,9 @@ MimeType=application/octet-stream;inode/directory;
 Actions=retroforge
 
 [Desktop Action retroforge]
-Name=Otimizar com RetroForge
+Name=Optimize with RetroForge
 Exec=konsole -e "$auxiliar" %F
 FIM
 chmod 755 "$dolphin"
 
-echo "Menu instalado. O comando 'retroforge' precisa estar no PATH."
+echo "Context menu installed. The retroforge command must be in your PATH."
