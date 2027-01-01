@@ -81,6 +81,19 @@ int main(int argc, char **argv) {
         comando->get_help_ptr()->group("Opcoes");
     }
 
+    auto *hash = app.add_subcommand("hash", "Calcula o xxHash (XXH64) de cada jogo");
+    hash->group("Comandos");
+    opcoes_de_entrada(hash, opcoes);
+    hash->get_help_ptr()->group("Opcoes");
+
+    auto *metadados = app.add_subcommand(
+        "metadados", "Busca o nome oficial de cada jogo no Hasheous (usa a internet)");
+    metadados->group("Comandos");
+    opcoes_de_entrada(metadados, opcoes);
+    metadados->get_help_ptr()->group("Opcoes");
+    metadados->add_flag("--renomear", opcoes.renomear,
+                        "Renomear os jogos de arquivo unico reconhecidos");
+
     if (argc == 1) {
         std::cout << app.help();
         return retroforge::cli::SUCESSO;
@@ -101,6 +114,12 @@ int main(int argc, char **argv) {
         }
         if (*comprimir) {
             return retroforge::cli::comprimir(opcoes);
+        }
+        if (*hash) {
+            return retroforge::cli::calcular_hashes(opcoes);
+        }
+        if (*metadados) {
+            return retroforge::cli::buscar_metadados(opcoes);
         }
         if (*verificar) {
             return retroforge::cli::verificar();
