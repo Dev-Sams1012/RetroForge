@@ -41,7 +41,8 @@ if(BUILD_TESTING)
 endif()
 
 # add_subdirectory(gui)
-install(FILES README.md DESTINATION share/doc/retroforge)
+install(FILES README.md CHANGELOG.md LICENSE.md COMMERCIAL.md TERCEIROS.md
+        DESTINATION share/doc/retroforge)
 install(PROGRAMS integracao/install-menu.sh integracao/retroforge-menu
         DESTINATION share/retroforge/integracao)
 

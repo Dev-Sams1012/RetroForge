@@ -36,4 +36,4 @@ jobs:
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" build/*.tar.gz --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" build/*.tar.gz --notes-file "docs/notas/${GITHUB_REF_NAME#v}.md"
