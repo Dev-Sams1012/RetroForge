@@ -66,3 +66,4 @@ target_link_libraries(retroforge_core PRIVATE
     nlohmann_json::nlohmann_json
     retroforge_xxhash
 )
+target_link_libraries(retroforge_core PRIVATE $<BUILD_INTERFACE:retroforge_avisos>)

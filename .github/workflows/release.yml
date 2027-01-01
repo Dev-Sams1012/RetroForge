@@ -24,7 +24,7 @@ jobs:
 
       - name: Build
         run: |
-          cmake -B build -DCMAKE_BUILD_TYPE=Release -DRETROFORGE_RUNTIME_ESTATICO=ON
+          cmake -B build -DCMAKE_BUILD_TYPE=Release -DRETROFORGE_RUNTIME_ESTATICO=ON -DRETROFORGE_WERROR=ON
           cmake --build build -j
 
       - name: Test

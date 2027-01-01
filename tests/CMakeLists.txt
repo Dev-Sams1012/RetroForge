@@ -1,6 +1,6 @@
 foreach(nome conversao identificacao biblioteca metadados estimativa)
     add_executable(teste_${nome} teste_${nome}.cpp)
-    target_link_libraries(teste_${nome} PRIVATE retroforge_core)
+    target_link_libraries(teste_${nome} PRIVATE retroforge_core retroforge_avisos)
     add_test(NAME ${nome} COMMAND teste_${nome})
 endforeach()
 

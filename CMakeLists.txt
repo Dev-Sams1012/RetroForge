@@ -15,6 +15,23 @@ if(RETROFORGE_RUNTIME_ESTATICO)
     add_link_options(-static-libstdc++ -static-libgcc)
 endif()
 
+option(RETROFORGE_WERROR "Tratar warnings como erros" OFF)
+set(RETROFORGE_SANITIZE "" CACHE STRING "Sanitizers, ex.: address,undefined ou thread")
+if(RETROFORGE_SANITIZE)
+    add_compile_options(-fsanitize=${RETROFORGE_SANITIZE} -fno-sanitize-recover=all -g
+                        -fno-omit-frame-pointer)
+    add_link_options(-fsanitize=${RETROFORGE_SANITIZE})
+endif()
+
+# Warnings apenas nos alvos do projeto, nao no codigo de terceiros.
+add_library(retroforge_avisos INTERFACE)
+target_compile_options(retroforge_avisos INTERFACE
+    -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wsign-conversion -Wnon-virtual-dtor
+    -Wold-style-cast)
+if(RETROFORGE_WERROR)
+    target_compile_options(retroforge_avisos INTERFACE -Werror)
+endif()
+
 add_subdirectory(core)
 add_subdirectory(cli)
 
